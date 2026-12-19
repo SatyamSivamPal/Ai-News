@@ -16,39 +16,42 @@ export const CATEGORIES: CategoryConfig[] = [
   {
     id: 'models', name: 'AI Models', windowMs: WINDOW_MS,
     keywords: ['gpt', 'claude', 'gemini', 'llama', 'mistral', 'llm', 'language model', 'foundation model',
-      'chatbot', 'multimodal', 'fine-tuning', 'reasoning model', 'diffusion model', 'openai', 'anthropic', 'deepmind'],
+      'chatbot', 'multimodal', 'fine-tuning', 'reasoning model', 'diffusion model', 'openai', 'anthropic', 'deepmind',
+      'chatgpt', 'grok', 'ai model', 'generative ai'],
   },
   {
     id: 'coding', name: 'Coding Tools & Agents', windowMs: WINDOW_MS,
-    keywords: ['copilot', 'cursor', 'coding agent', 'ai agent', 'code generation', 'code review', 'vs code',
+    keywords: ['copilot', 'cursor ai', 'cursor ide', 'anysphere', 'coding agent', 'ai agent', 'code generation', 'code review', 'vs code',
       'developer tool', 'mcp', 'agentic', 'devops', 'compiler', 'github', 'open source', 'sdk', 'command line'],
   },
   {
     id: 'research', name: 'Research', windowMs: WINDOW_MS,
-    keywords: ['paper', 'arxiv', 'benchmark', 'peer review', 'researchers', 'dataset', 'neural network',
-      'transformer', 'reinforcement learning', 'alignment', 'interpretability', 'pretraining', 'scaling law', 'preprint'],
+    keywords: ['research paper', 'scientific paper', 'arxiv', 'benchmark', 'peer review', 'researchers', 'dataset', 'neural network',
+      'transformer model', 'vision transformer', 'reinforcement learning', 'ai alignment', 'interpretability', 'pretraining', 'scaling law', 'preprint'],
   },
   {
     id: 'robotics', name: 'Robotics', windowMs: WINDOW_MS,
-    keywords: ['robot', 'robotics', 'humanoid', 'drone', 'autonomous', 'self-driving', 'manipulator',
+    keywords: ['robot', 'robotics', 'humanoid', 'drone', 'autonomous vehicle', 'autonomous driving', 'autonomous drone', 'self-driving', 'manipulator',
       'actuator', 'quadruped', 'exoskeleton', 'warehouse automation', 'robotaxi', 'boston dynamics', 'lidar'],
   },
   {
     id: 'hardware', name: 'Chips & Hardware', windowMs: WINDOW_MS,
-    keywords: ['gpu', 'chip', 'semiconductor', 'nvidia', 'tpu', 'cpu', 'wafer', 'tsmc', 'data center',
-      'hbm', 'accelerator', 'processor', 'amd', 'intel', 'silicon', 'cuda'],
+    keywords: ['gpu', 'ai chip', 'chipmaker', 'chip maker', 'chip export', 'chip design', 'semiconductor', 'nvidia', 'tpu', 'cpu', 'wafer', 'tsmc', 'data center',
+      'hbm', 'ai accelerator', 'processor', 'amd', 'intel core', 'intel xeon', 'intel arc', 'intel foundry',
+      'cuda', 'dram', 'nand', 'ssd', 'foundry'],
   },
   {
     id: 'startups', name: 'Startups & Funding', windowMs: WINDOW_MS,
-    keywords: ['startup', 'funding', 'raises', 'series a', 'series b', 'seed round', 'valuation',
-      'venture', 'investors', 'acquires', 'acquisition', 'ipo', 'unicorn', 'bridge round'],
+    keywords: ['startup', 'funding', 'funding round', 'series a', 'series b', 'series c', 'seed round', 'valuation',
+      'venture capital', 'venture fund', 'investors', 'acquires', 'acquisition', 'ipo', 'unicorn', 'bridge round'],
   },
   {
     id: 'systems', name: 'DSA & System Design', windowMs: MAX_WINDOW_MS,
     keywords: ['algorithm', 'data structure', 'leetcode', 'dynamic programming', 'hash table', 'binary tree',
       'coding interview', 'system design', 'distributed system', 'scalability', 'architecture',
-      'load balancing', 'caching', 'sharding', 'database', 'consensus', 'microservice', 'replication',
-      'latency', 'message queue'],
+      'load balancing', 'caching', 'sharding', 'database', 'consensus', 'microservice', 'database replication',
+      'latency', 'message queue', 'distributed', 'scaling', 'failover', 'fault tolerance', 'high availability',
+      'rate limiting', 'throughput', 'postgres', 'redis', 'kafka', 'paxos', 'bloom filter', 'b-tree', 'time complexity'],
   },
 ]
 
