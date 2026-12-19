@@ -43,4 +43,25 @@ describe('config', () => {
       expect(c.windowMs, c.id).toBe(c.id === 'systems' ? MAX_WINDOW_MS : WINDOW_MS)
     }
   })
+  it.each([
+    ['hackernews', null, 0], ['ars', null, 0], ['tomshardware', null, 0], ['quanta', null, 0],
+    ['openai', 'models', 3], ['deepmind', 'models', 3], ['googleai', 'models', 3], ['anthropic', 'models', 3],
+    ['techcrunch-ai', 'models', 2], ['verge-ai', 'models', 2],
+    ['huggingface', 'coding', 3], ['github', 'coding', 3], ['meta-engineering', 'coding', 2],
+    ['nvidia', 'hardware', 3], ['arxiv-ai', 'research', 3],
+    ['arxiv-ro', 'robotics', 3], ['ieee-robotics', 'robotics', 3], ['robot-report', 'robotics', 3],
+    ['techcrunch-venture', 'startups', 3],
+    ['infoq', 'systems', 3], ['bytebytego', 'systems', 3], ['cloudflare', 'systems', 2], ['netflix', 'systems', 2],
+    ['github-engineering', 'systems', 2], ['aws-architecture', 'systems', 2],
+    ['lobsters-distributed', 'systems', 2], ['lobsters-compsci', 'systems', 2],
+    ['devto-dsa', 'systems', 2], ['devto-systemdesign', 'systems', 2], ['arxiv-ds', 'systems', 2],
+  ])('pins home and bonus of %s', (id, home, bonus) => {
+    const s = SOURCES.find((x) => x.id === id)
+    expect(s, id).toBeDefined()
+    expect([s!.home, s!.bonus]).toEqual([home, bonus])
+  })
+
+  it('has exactly the pinned sources, so a new source needs a new row above', () => {
+    expect(SOURCES).toHaveLength(30)
+  })
 })

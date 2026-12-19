@@ -1,0 +1,56 @@
+{
+ "hits": [
+  {
+   "_tags": [
+    "story",
+    "author_geox",
+    "story_50965404"
+   ],
+   "author": "geox",
+   "created_at": "2026-12-19T14:39:22Z",
+   "created_at_i": 1797691162,
+   "num_comments": 0,
+   "objectID": "50965404",
+   "points": 1,
+   "story_id": 50965404,
+   "title": "Paper2Agent: Research papers transformed into AI-driven scientific agents",
+   "updated_at": "2026-12-19T14:40:36Z",
+   "url": "https://www.the-newpress.com/aie/article/doi/10.66178/aie-0026-0024"
+  },
+  {
+   "_tags": [
+    "story",
+    "author_serializable",
+    "story_50965387",
+    "show_hn"
+   ],
+   "author": "serializable",
+   "created_at": "2026-12-19T14:37:56Z",
+   "created_at_i": 1797691076,
+   "num_comments": 0,
+   "objectID": "50965387",
+   "points": 2,
+   "story_id": 50965387,
+   "title": "Show HN: Eyro.ai – Open Robotics and Physics-AI Data Index",
+   "updated_at": "2026-12-19T14:40:36Z",
+   "url": "https://github.com/samarkandiy/eyro.ai"
+  },
+  {
+   "_tags": [
+    "story",
+    "author_kvnrw",
+    "story_50965351"
+   ],
+   "author": "kvnrw",
+   "created_at": "2026-12-19T14:33:04Z",
+   "created_at_i": 1797690784,
+   "num_comments": 0,
+   "objectID": "50965351",
+   "points": 1,
+   "story_id": 50965351,
+   "title": "Gemini Agent",
+   "updated_at": "2026-12-19T14:35:21Z",
+   "url": "https://blog.google/innovation-and-ai/products/gemini-app/new-gemini-agent/"
+  }
+ ]
+}
