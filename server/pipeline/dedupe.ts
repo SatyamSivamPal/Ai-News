@@ -46,7 +46,8 @@ export function groupStories(stories: StoredStory[]): StoryGroup[] {
   const sorted = [...stories].sort((a, b) => a.publishedAt - b.publishedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const groups: Group[] = []
   const byLink = new Map<string, Group>()
-  const byWord = new Map<string, Group[]>()
+  // Leads are added oldest first; `start` skips leads more than 48 hours older than the current story.
+  const byWord = new Map<string, { leads: Group[]; start: number }>()
   const order = new Map<Group, number>()
 
   for (const story of sorted) {
@@ -58,7 +59,13 @@ export function groupStories(stories: StoredStory[]): StoryGroup[] {
     if (!target && words.size > 0) {
       const shared = new Map<Group, number>()
       for (const w of words) {
-        for (const g of byWord.get(w) ?? []) shared.set(g, (shared.get(g) ?? 0) + 1)
+        const entry = byWord.get(w)
+        if (!entry) continue
+        while (entry.start < entry.leads.length && story.publishedAt - entry.leads[entry.start]!.lead.publishedAt > WINDOW_MS) entry.start++
+        for (let k = entry.start; k < entry.leads.length; k++) {
+          const g = entry.leads[k]!
+          shared.set(g, (shared.get(g) ?? 0) + 1)
+        }
       }
       let bestSim = 0
       for (const [g, inter] of shared) {
@@ -79,9 +86,9 @@ export function groupStories(stories: StoredStory[]): StoryGroup[] {
       order.set(target, groups.length)
       groups.push(target)
       for (const w of words) {
-        const list = byWord.get(w)
-        if (list) list.push(target)
-        else byWord.set(w, [target])
+        const entry = byWord.get(w)
+        if (entry) entry.leads.push(target)
+        else byWord.set(w, { leads: [target], start: 0 })
       }
     }
     if (!byLink.has(link)) byLink.set(link, target)

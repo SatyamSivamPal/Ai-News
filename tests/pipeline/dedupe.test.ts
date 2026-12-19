@@ -139,7 +139,7 @@ describe('groupStories scale', () => {
     const stories = make(5000)
     const start = performance.now()
     const g = groupStories(stories)
-    expect(performance.now() - start).toBeLessThan(2000)
+    expect(performance.now() - start).toBeLessThan(1000)
     expect(g.reduce((sum, x) => sum + x.members.length, 0)).toBe(5000)
   })
 

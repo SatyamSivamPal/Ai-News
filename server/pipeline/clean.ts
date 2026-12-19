@@ -51,7 +51,7 @@ export function plainText(html: string | undefined, maxLength = 220): string | n
   // Entities shrink text by at most 10 times, so this is enough raw text to fill maxLength.
   const limit = maxLength * 12 + 100
   const gt = gtFinder(html)
-  let lower: string | undefined
+  const endTags: Record<string, RegExp> = {}
   const parts: string[] = []
   let size = 0
   const add = (text: string) => {
@@ -96,8 +96,10 @@ export function plainText(html: string | undefined, maxLength = 220): string | n
     if (special) continue
     const name = tagNameAt(html, nameStart)
     if ((name === 'script' || name === 'style') && !closing) {
-      lower ??= html.toLowerCase()
-      const endTag = lower.indexOf('</' + name, i)
+      // Case-insensitive search on the original text, so indices stay valid for any characters.
+      const re = (endTags[name] ??= new RegExp('</' + name, 'gi'))
+      re.lastIndex = i
+      const endTag = re.exec(html)?.index ?? -1
       if (endTag === -1) break
       const endClose = gt(endTag)
       if (endClose === -1) break

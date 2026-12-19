@@ -22,6 +22,12 @@ describe('plainText', () => {
     expect(plainText('if a < b  then\n\n c')).toBe('if a < b then c')
     expect(plainText('1 <2 and 3> 2')).toBe('1 <2 and 3> 2')
   })
+  it('finds script and style ends after characters that change length when lowercased', () => {
+    const dotted = '\u0130'.repeat(300)
+    expect(plainText(`${dotted}<script>LEAK</script>ok`, 1000)).toBe(`${dotted}ok`)
+    expect(plainText(`${dotted}<STYLE>LEAK</STYLE>ok`, 1000)).toBe(`${dotted}ok`)
+    expect(plainText(`${dotted}<script>a</script>b<script>c</SCRIPT>d`, 1000)).toBe(`${dotted}bd`)
+  })
   it('removes comments', () => {
     expect(plainText('a<!-- hidden <b> -->b')).toBe('ab')
   })
