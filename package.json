@@ -9,11 +9,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "start": "node server/main.ts",
+    "start": "node --use-system-ca server/main.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
-    "check:sources": "node scripts/check-sources.ts"
+    "check:sources": "node --use-system-ca scripts/check-sources.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",
