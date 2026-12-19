@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A local, futuristic 3D dashboard showing the last 48 hours of AI and tech news ranked by the user's taste, plus DSA and system design practice.
+**Goal:** A local, futuristic 3D dashboard showing the last 48 hours of AI and tech news ranked by the user's taste, in seven categories including DSA & System Design.
 
-**Architecture:** One Node process fetches sources, stores raw stories in SQLite and serves an API and a React page on `127.0.0.1:4310`. The pipeline is a pure function run when the page asks for news, so taste changes apply at once. Practice is a pure function over content files and saved progress.
+**Architecture:** One Node process fetches sources, stores raw stories in SQLite and serves an API and a React page on `127.0.0.1:4310`. The pipeline is a pure function run when the page asks for news, so taste changes apply at once.
 
 **Tech Stack:** Node 26 (runs `.ts` directly, built-in `node:sqlite`), TypeScript 7, Fastify 5, fast-xml-parser 5, React 19, Vite 8, Three.js with React Three Fiber 9 and drei 10, Vitest 5, Playwright 1.66 using installed Edge (`channel: 'msedge'`).
 
@@ -19,7 +19,6 @@
 - Requests to sources carry `User-Agent: news-dashboard/0.1` and no personal details.
 - Feed text is untrusted: render as text, never as HTML. Accept only `http:` and `https:` links.
 - No AI calls, no Twitter/X source and no Reddit source.
-- Practice text is original. Full problem statements are linked, never copied.
 - TypeScript uses erasable syntax only (no enums or parameter properties), and imports include `.ts`.
 - Time always comes from an injected `now`, never from `Date.now()` inside logic.
 - Automated tests never use the internet.
@@ -41,10 +40,7 @@ server/sources/            http, rss, hackernews, github, anthropic, index
 server/pipeline/           clean, dedupe, classify, rank, index
 server/store.ts            SQLite
 server/refresh.ts          refresher and scheduler
-server/practice.ts         practice rules and content loading
 server/api.ts, main.ts     HTTP routes, startup
-content/dsa/<slug>/        question.json, solution.py, cases.json
-content/system-design/     <slug>.json
 web/src/                   page
 scripts/                   source check, Windows startup
 tests/                     mirrors the above, plus fixtures/ and e2e/
@@ -61,7 +57,7 @@ tests/                     mirrors the above, plus fixtures/ and e2e/
 **Interfaces:** Produces:
 
 ```ts
-type CategoryId = 'models' | 'coding' | 'research' | 'robotics' | 'hardware' | 'startups'
+type CategoryId = 'models' | 'coding' | 'research' | 'robotics' | 'hardware' | 'startups' | 'systems'
 interface RawStory { sourceId: string; title: string; url: string; publishedAt: number; description?: string; popularity?: number }
 interface StoredStory extends RawStory { id: string }
 interface Story { id: string; memberIds: string[]; title: string; url: string; sourceId: string; sourceName: string; publishedAt: number; description: string | null; category: CategoryId; keywords: string[]; otherSources: number; score: number }
@@ -72,7 +68,7 @@ interface SourceConfig { id: string; name: string; home: CategoryId | null; bonu
 ```
 
 Values to pin:
-- Category names and order: AI Models, Coding Tools & Agents, Research, Robotics, Chips & Hardware, Startups & Funding.
+- Category names and order: AI Models, Coding Tools & Agents, Research, Robotics, Chips & Hardware, Startups & Funding, DSA & System Design (`systems`).
 - Favourites: OpenAI, Anthropic, Google DeepMind, Meta AI, NVIDIA, Hugging Face.
 - Blocked: crypto, cryptocurrency, bitcoin, ethereum, blockchain, nft, memecoin, web3, election, midterms, senate, congress, republican, democrat, white house, celebrity, gossip, red carpet.
 - Practical: release, launch, open source, open-source, weights, sdk, api, github, code, tool, framework.
@@ -88,9 +84,14 @@ Values to pin:
 | arxiv-ro, ieee-robotics, robot-report | robotics | 3 |
 | techcrunch-ai, verge-ai | models | 2 |
 | techcrunch-venture | startups | 3 |
+| infoq, bytebytego | systems | 3 |
+| cloudflare, netflix, github-engineering, aws-architecture, lobsters-distributed, lobsters-compsci, devto-dsa, devto-systemdesign, arxiv-ds | systems | 2 |
+| quanta | none | 0 |
+
+`systems` keywords must include: algorithm, data structure, leetcode, dynamic programming, hash table, binary tree, coding interview, system design, distributed system, scalability, architecture, load balancing, caching, sharding, database, consensus, microservice.
 
 - [ ] **Step 1:** Add scripts: `dev`, `build` (Vite to `dist/`), `start` (`node server/main.ts`), `test` (`vitest run`), `typecheck` (`tsc --noEmit`), `test:e2e`, `check:sources`. Install the stack above. Add `test-results/` and `playwright-report/` to `.gitignore`.
-- [ ] **Step 2:** Write failing tests: six categories in the order above, each with at least 10 lowercase keywords; source ids are unique; `WINDOW_MS === 172_800_000`.
+- [ ] **Step 2:** Write failing tests: seven categories in the order above, each with at least 10 lowercase keywords; source ids are unique; `WINDOW_MS === 172_800_000`.
 - [ ] **Step 3:** Write the config and types. Run `npm test` and `npm run typecheck`. Expected: both pass.
 - [ ] **Step 4:** Commit: `set up project, shared types and news config`
 
@@ -126,6 +127,16 @@ Feed addresses (tested 2026-12-19):
 | tomshardware | `https://www.tomshardware.com/feeds/all` |
 | ieee-robotics | `https://spectrum.ieee.org/feeds/topic/robotics.rss` |
 | robot-report | `https://www.therobotreport.com/feed/` |
+| infoq | `https://feed.infoq.com/architecture-design/` |
+| bytebytego | `https://blog.bytebytego.com/feed` |
+| cloudflare | `https://blog.cloudflare.com/rss/` |
+| netflix | `https://netflixtechblog.com/feed` |
+| github-engineering | `https://github.blog/engineering/feed/` |
+| aws-architecture | `https://aws.amazon.com/blogs/architecture/feed/` |
+| lobsters-distributed / lobsters-compsci | `https://lobste.rs/t/distributed.rss` / `https://lobste.rs/t/compsci.rss` |
+| devto-dsa / devto-systemdesign | `https://dev.to/feed/tag/dsa` / `https://dev.to/feed/tag/systemdesign` |
+| arxiv-ds | `https://rss.arxiv.org/rss/cs.DS` |
+| quanta | `https://www.quantamagazine.org/feed/` |
 
 - [ ] **Step 1:** Save small trimmed fixtures: RSS, Atom, empty RSS, Hacker News JSON, GitHub JSON, Anthropic news HTML.
 - [ ] **Step 2:** Write failing tests:
@@ -133,7 +144,7 @@ Feed addresses (tested 2026-12-19):
   - Items with a missing or unreadable date are dropped.
   - A date up to 24 hours ahead becomes `now`; further ahead is dropped.
   - Non-`http(s)` links are dropped. Malformed XML rejects.
-  - Hacker News: `points` becomes popularity; a post without a link uses `https://news.ycombinator.com/item?id=<objectID>`; a title containing `(2019)` is dropped when the current year is 2026.
+  - Hacker News: `points` becomes popularity; a post without a link uses `https://news.ycombinator.com/item?id=<objectID>`; a title containing `(2019)` is dropped when the current year is 2026. The same title rule applies to Lobsters.
   - GitHub: `created_at` is the date, stars are popularity, title is `owner/name`.
   - Anthropic: "Dec 10, 2026" becomes 12:00 UTC that day; relative links become absolute; each article appears once.
   - `createHttp`: sends the User-Agent, retries once on a network error or 5xx, does not retry 4xx, and rejects after 15 seconds or over 10 MB.
@@ -198,6 +209,8 @@ classify(hn('New humanoid robot folds laundry'))            // robotics
 classify(hn('Show HN: an open source coding agent'))        // coding
 classify(hn('Startup raises $40M Series B'))                // startups
 classify(hn('NVIDIA unveils new GPU'))                      // hardware
+classify(hn('How we scaled our distributed database'))      // systems
+classify(hn('A faster shortest path algorithm'))            // systems
 classify(hn('A history of medieval bread'))                 // null
 classify(arxivAi('On convergence of something obscure'))    // research
 ```
@@ -227,7 +240,7 @@ Score:
   - Each score part changes the result by the amount above.
   - A story exactly 48 hours old is included; 1 ms older is not.
   - Ten stories in a category gives 8 shown with `total: 10`.
-  - All six categories are returned, even when empty.
+  - All seven categories are returned, even when empty.
   - Stories from disabled sources are left out.
   - Hiding story A also hides it when an earlier copy from another source later becomes the lead.
   - `top` holds the 3 highest scores across categories.
@@ -325,7 +338,7 @@ function startScheduler(refresher: Refresher, now: () => number): () => void   /
 - Consumes: the Task 8 routes.
 - Produces: `useNews()` returning `{ news, error, refresh, act(story, action) }`; `<StoryCard story onAction />`; `<ListView news onAction />`.
 
-- [ ] **Step 1:** Use the frontend-design skill for type, colour and spacing. Fixed by the spec: dark background, cyan and violet glow, amber for Practice.
+- [ ] **Step 1:** Use the frontend-design skill for type, colour and spacing. Fixed by the spec: dark background, cyan and violet glow.
 - [ ] **Step 2:** Make `tests/e2e/server.ts` run the real API with an in-memory store, fixture sources and a temporary port. The allowed `Host` port comes from configuration.
 - [ ] **Step 3:** Write failing browser tests: stories appear under their categories; an empty category says "Quiet right now"; Save puts a story in Saved; Hide removes it and it stays gone after reload; Refresh updates the time; a failed source is named; a title containing `<img onerror>` shows as text; blocking a keyword in settings removes matching stories.
 - [ ] **Step 4:** Implement. The page asks for news every 60 seconds, and every 2 seconds while refreshing. Story links use `target="_blank" rel="noopener noreferrer"`. If the server cannot be reached, keep the current stories and show "Dashboard is not running".
@@ -369,105 +382,13 @@ function chooseEffects(i: { setting: boolean | null; systemReduced: boolean; slo
 - [ ] **Step 3:** Write a performance check on the production build in a visible Edge window: usable within 3 seconds, and at least 30 frames a second averaged over 10 seconds. If it fails, reduce point count first, then glow.
 - [ ] **Step 4:** Take screenshots at 1920×1080 and 1366×768 and correct overlap or unreadable text. Commit: `add tilting cards and performance check`
 
-**Checkpoint:** show the user the 3D view before Phase 3.
+**Checkpoint:** show the user the 3D view.
 
 ---
 
-## Phase 3: Practice
+## Phase 3: Windows startup
 
-### Task 12: Practice rules
-
-**Files:** Create `server/practice.ts`. Modify `shared/types.ts`, `server/store.ts`. Test: `tests/practice.test.ts`
-
-**Interfaces:** Produces:
-
-```ts
-interface DsaQuestion { id: string; kind: 'dsa'; order: number; title: string; level: 'easy' | 'medium'; pattern: string; summary: string; hints: [string, string]; approach: string; solution: string; time: string; space: string; url: string }
-interface DesignQuestion { id: string; kind: 'design'; order: number; title: string; prompt: string; guides: { requirements: string[]; scale: string[]; design: string[]; tradeoffs: string[] }; outline: string }
-interface Progress { done: Record<string, string>; revisions: { id: string; due: string; done: string | null }[]; activeDays: string[] }   // dates are local YYYY-MM-DD
-interface PracticeView { dsa: DsaQuestion | null; design: DesignQuestion | null; revisions: DsaQuestion[]; streak: number; dsaDone: number; dsaTotal: number; designDone: number; designTotal: number }
-function practiceView(content: { dsa: DsaQuestion[]; design: DesignQuestion[] }, p: Progress, today: string): PracticeView
-function markDone(p: Progress, question: DsaQuestion | DesignQuestion, today: string): Progress
-function reviseLater(p: Progress, id: string, today: string): Progress
-// Store additions: progress(): Progress; saveProgress(p: Progress): void
-```
-
-- [ ] **Step 1:** Write failing tests:
-  - The first question shows on day one and stays there a week later if unfinished.
-  - After Done, `dsa` is `null` until the next local day, then the next in order appears.
-  - A design question done on Wednesday leaves `design` `null` until Monday. The first is available on any weekday.
-  - Revise later on 2026-12-19 gives 2026-12-22, 2026-12-26 and 2027-01-09. Pressing it again replaces dates not yet done.
-  - Two overdue dates for one question show it once; Done clears both.
-  - Done on a question with a due revision completes the revision and does not use up the new daily question.
-  - Streak: active today and the two days before gives 3; not yet active today keeps yesterday's streak; a missed day gives 0. Design questions do not count.
-  - With everything done, both are `null` and due revisions still appear.
-- [ ] **Step 2:** Implement as pure functions that return new objects. Do date arithmetic on calendar dates, not by adding 24 hours, so clock changes cannot shift a day.
-- [ ] **Step 3:** Run tests. Commit: `add practice rules`
-
-### Task 13: DSA content
-
-**Files:** Create `content/dsa/<slug>/{question.json,solution.py,cases.json}`, `scripts/check_solutions.py`. Modify `server/practice.ts` to add `loadContent(root: string)`. Test: `tests/content.test.ts`
-
-Order within each list is the display order. Slugs match `https://leetcode.com/problems/<slug>/`.
-
-**Easy (21):**
-- Arrays and hashing: two-sum, contains-duplicate, valid-anagram
-- Two pointers: valid-palindrome, move-zeroes, squares-of-a-sorted-array
-- Sliding window: best-time-to-buy-and-sell-stock, maximum-average-subarray-i
-- Stack: valid-parentheses, implement-queue-using-stacks
-- Binary search: binary-search, search-insert-position
-- Linked lists: reverse-linked-list, merge-two-sorted-lists, linked-list-cycle
-- Trees: maximum-depth-of-binary-tree, invert-binary-tree, same-tree
-- Heaps: last-stone-weight
-- Graphs: flood-fill
-- Dynamic programming: climbing-stairs
-
-**Medium (39):**
-- Arrays and hashing: group-anagrams, top-k-frequent-elements, product-of-array-except-self, longest-consecutive-sequence, subarray-sum-equals-k
-- Two pointers: two-sum-ii-input-array-is-sorted, 3sum, container-with-most-water
-- Sliding window: longest-substring-without-repeating-characters, longest-repeating-character-replacement, permutation-in-string
-- Stack: min-stack, daily-temperatures, evaluate-reverse-polish-notation
-- Binary search: search-a-2d-matrix, koko-eating-bananas, search-in-rotated-sorted-array
-- Linked lists: reorder-list, remove-nth-node-from-end-of-list, add-two-numbers
-- Trees: binary-tree-level-order-traversal, validate-binary-search-tree, kth-smallest-element-in-a-bst, lowest-common-ancestor-of-a-binary-search-tree, binary-tree-right-side-view
-- Heaps: kth-largest-element-in-an-array, k-closest-points-to-origin
-- Graphs: number-of-islands, clone-graph, course-schedule, rotting-oranges
-- Backtracking: subsets, permutations, combination-sum
-- Dynamic programming: house-robber, coin-change, longest-increasing-subsequence, unique-paths, word-break
-
-- [ ] **Step 1:** Write failing tests: exactly 21 easy then 39 medium, in the order above; every field is filled; summaries are at most 200 characters; links match slugs; each question has at least 4 cases, including an edge case.
-- [ ] **Step 2:** Write `check_solutions.py`. Each `solution.py` defines `run(*args)`, which takes and returns JSON values and does any list or tree conversion. It sits below the line `# --- test adapter ---`; the dashboard shows only the code above that line. The script compares `run` with `cases.json`, allows 5 seconds per question, and runs up to 4 questions at once.
-- [ ] **Step 3:** Write the content, one pattern at a time, in original words.
-- [ ] **Step 4:** Run `python scripts/check_solutions.py`. Expected: `60 passed, 0 failed`. Run tests. Commit: `add 60 DSA questions`
-
-### Task 14: System design content
-
-**Files:** Create `content/system-design/<slug>.json`. Test: `tests/content.test.ts`
-
-Order: url-shortener, pastebin, rate-limiter, distributed-cache, notification-system, search-autocomplete, web-crawler, news-feed, chat-app, file-sync, video-streaming, ride-sharing.
-
-- [ ] **Step 1:** Write failing tests: 12 in that order; each guide group has at least 2 questions; each outline is 250 to 600 words and covers requirements, estimates, design and trade-offs.
-- [ ] **Step 2:** Write the content in original words, showing the arithmetic in every estimate.
-- [ ] **Step 3:** Run tests. Commit: `add 12 system design questions`
-
-### Task 15: Practice zone
-
-**Files:** Create `web/src/components/PracticeView.tsx`. Modify `server/api.ts`, `web/src/scene/Scene.tsx`, `ListView.tsx`. Test: `tests/api.test.ts`, `tests/e2e/practice.spec.ts`
-
-**Interfaces:** Consumes Task 12. Produces `GET /api/practice` returning `PracticeView`, and `POST /api/practice/:id/done` and `/revise`, each returning the updated `PracticeView`, or 404 for an unknown id. `revise` accepts DSA questions only and returns 400 otherwise.
-
-- [ ] **Step 1:** Write failing API tests for the routes and errors above.
-- [ ] **Step 2:** Write failing browser tests: hints, approach, solution and outline are hidden until clicked; Done raises the streak and shows "Next question tomorrow"; Revise later confirms the three dates; Practice works from the globe, the list view and the keyboard; when all questions are finished, the page says so.
-- [ ] **Step 3:** Implement the amber Practice cluster and view. Solutions appear as plain preformatted text with a copy button.
-- [ ] **Step 4:** Run all tests. Commit: `add practice zone`
-
-**Checkpoint:** show the user Practice before Phase 4.
-
----
-
-## Phase 4: Windows startup
-
-### Task 16: Start with Windows
+### Task 12: Start with Windows
 
 **Files:** Create `scripts/{start,install-startup,remove-startup}.ps1`, `README.md`. Test: `tests/startup.test.ts`
 
