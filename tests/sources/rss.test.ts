@@ -123,8 +123,20 @@ describe('rssSource', () => {
 
   it('does not expand an entity bomb', async () => {
     const bomb = `<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">]>`
-      + rss(item({ title: '&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;' }))
-    const out = await run(bomb).catch(() => [])
-    for (const s of out) expect(s.title.length).toBeLessThan(1000)
+      + rss(item({ title: '&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;' })).replace(/^<\?xml[^>]*\?>/, '')
+    // Defined entities are not expanded: the title comes out literally and small.
+    const out = await run(bomb)
+    expect(out).toHaveLength(1)
+    expect(out[0].title).toBe('&d;&d;&d;&d;&d;&d;&d;&d;&d;&d;')
+    expect(out[0].title.length).toBeLessThan(100)
+  })
+
+  it('handles a hostile body just under 10 MB of &amp; quickly', async () => {
+    const xml = rss(item({ title: 'x', desc: '&amp;'.repeat(Math.floor(9_900_000 / 5)) }))
+    const start = performance.now()
+    const out = await run(xml).catch((e: Error) => e)
+    expect(performance.now() - start).toBeLessThan(5000)
+    if (out instanceof Error) expect(out.message).toMatch(/entit|expansion|limit/i)
+    else expect(out).toHaveLength(1)
   })
 })

@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import { SOURCES } from '../../server/config.ts'
@@ -127,6 +128,44 @@ describe('anthropic', () => {
     expect(http).toHaveBeenCalledWith('https://www.anthropic.com/news')
     await expect(anthropic.fetch({ since, now: NOW, http: async () => '<html><body><div>redesigned</div></body></html>' }))
       .rejects.toThrow(/no articles/)
+  })
+})
+
+describe('anthropic parser on hostile pages', () => {
+  const modulePath = new URL('../../server/sources/anthropic.ts', import.meta.url).href
+  // Runs in a child process with a hard kill, so a quadratic regression fails in seconds instead of hanging the suite.
+  const parseInChild = (htmlExpr: string) => {
+    const code = `const { parseAnthropicNews } = await import(${JSON.stringify(modulePath)})
+      const html = ${htmlExpr}
+      const t = performance.now(); const out = parseAnthropicNews(html)
+      console.log(JSON.stringify({ ms: performance.now() - t, n: out.length, size: html.length }))`
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { timeout: 4000, killSignal: 'SIGKILL', encoding: 'utf8' })
+    return r
+  }
+
+  it.each([
+    ['unclosed <article>', "'<article>'.repeat(300000)"],
+    ['unclosed <time>', "'<article>' + '<time>'.repeat(330000)"],
+    ['unclosed <p>', "'<article><time>Dec 9, 2026</time><a href=\"/news/a\"><h3>T</h3>' + '<p>'.repeat(330000)"],
+    ['unclosed <a href>', "'<article><time>Dec 9, 2026</time>' + '<a href=\"/news/a\">'.repeat(150000)"],
+    ['unclosed <h3>', "'<article><time>Dec 9, 2026</time>' + '<h3>'.repeat(330000)"],
+    ['bare <', "'<article><time>Dec 9, 2026</time><h3>T</h3>' + '<'.repeat(2000000)"],
+    ['tags without >', "'<article><time>Dec 9, 2026</time>' + '<a href=\"/news/a\" '.repeat(100000)"],
+    ['many complete articles', "'<article><time>Dec 9, 2026</time><a href=\"/news/a\"><h3>T</h3></a></article>'.repeat(30000)"],
+  ])('stays fast on %s', (_name, expr) => {
+    const r = parseInChild(expr)
+    expect(r.error, 'killed or failed to start: ' + r.signal).toBeUndefined()
+    expect(r.status, r.stderr).toBe(0)
+    const { ms } = JSON.parse(r.stdout)
+    expect(ms).toBeLessThan(1500)
+  })
+
+  it('caps the number of articles and the size of one article', () => {
+    const many = Array.from({ length: 2000 }, (_, i) =>
+      `<article><time>Dec 9, 2026</time><a href="/news/s${i}"><h3>T${i}</h3></a></article>`).join('')
+    expect(parseAnthropicNews(many).length).toBeLessThanOrEqual(500)
+    const huge = `<article><time>Dec 9, 2026</time>${'x'.repeat(300_000)}<a href="/news/late"><h3>Late</h3></a></article>`
+    expect(parseAnthropicNews(huge)).toEqual([])
   })
 })
 
