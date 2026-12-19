@@ -37,12 +37,13 @@ export const CATEGORIES: CategoryConfig[] = [
   {
     id: 'hardware', name: 'Chips & Hardware', windowMs: WINDOW_MS,
     keywords: ['gpu', 'ai chip', 'chipmaker', 'chip maker', 'chip export', 'chip design', 'semiconductor', 'nvidia', 'tpu', 'cpu', 'wafer', 'tsmc', 'data center',
-      'hbm', 'ai accelerator', 'processor', 'amd', 'intel core', 'intel xeon', 'intel arc', 'intel foundry',
+      'hbm', 'ai accelerator', 'processor', 'amd', 'intel core', 'intel xeon', 'intel arc', 'intel foundry', 'xeon', 'core ultra', 'intel gaudi', 'intel ceo', 'nova lake', 'panther lake',
       'cuda', 'dram', 'nand', 'ssd', 'foundry'],
   },
   {
     id: 'startups', name: 'Startups & Funding', windowMs: WINDOW_MS,
     keywords: ['startup', 'funding', 'funding round', 'series a', 'series b', 'series c', 'seed round', 'valuation',
+      'raises $', 'raised $', 'raise $', 'raises €', 'raised €', 'raises £', 'raised £',
       'venture capital', 'venture fund', 'investors', 'acquires', 'acquisition', 'ipo', 'unicorn', 'bridge round'],
   },
   {

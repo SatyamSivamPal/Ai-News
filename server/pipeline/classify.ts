@@ -8,7 +8,13 @@ const CACHE_LIMIT = 2000
 
 const patterns = new Map<string, RegExp | null>()
 
-/** Whole-word pattern: any Unicode letter or number next to the match makes it part of a longer word. */
+const WORD_CHAR = /[\p{L}\p{N}]/u
+
+/**
+ * Whole-word pattern: any Unicode letter or number next to the match makes it part of a longer word.
+ * A side of the keyword that is not a letter or number (the "+" in "c++", the "$" in "raises $")
+ * needs no boundary, and the optional plural s only follows a letter or number.
+ */
 function patternFor(keyword: string): RegExp | null {
   const cached = patterns.get(keyword)
   if (cached !== undefined) return cached
@@ -16,7 +22,11 @@ function patternFor(keyword: string): RegExp | null {
   let re: RegExp | null = null
   if (words.length > 0) {
     const body = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')
-    re = new RegExp(`(?<![\\p{L}\\p{N}])${body}s?(?![\\p{L}\\p{N}])`, 'iu')
+    const first = words[0]!.at(0)!
+    const last = words.at(-1)!.at(-1)!
+    const before = WORD_CHAR.test(first) ? '(?<![\\p{L}\\p{N}])' : ''
+    const after = WORD_CHAR.test(last) ? 's?(?![\\p{L}\\p{N}])' : ''
+    re = new RegExp(`${before}${body}${after}`, 'iu')
   }
   if (patterns.size >= CACHE_LIMIT) patterns.clear()
   patterns.set(keyword, re)

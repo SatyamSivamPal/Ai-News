@@ -41,7 +41,15 @@ describe('hasKeyword', () => {
   })
   it('handles keywords with spaces, dots, plus signs and hyphens', () => {
     expect(hasKeyword('Why C++ is back', 'c++')).toBe(true)
-    expect(hasKeyword('C++17 is old', 'c++')).toBe(false)
+    expect(hasKeyword('C++ 26 is coming', 'c++')).toBe(true)
+    expect(hasKeyword('Learning (C++)', 'c++')).toBe(true)
+    expect(hasKeyword('Learning C++, fast', 'c++')).toBe(true)
+    expect(hasKeyword('Learning xC++', 'c++')).toBe(false)
+    expect(hasKeyword('Acme raises $5M', 'raises $')).toBe(true)
+    expect(hasKeyword('Acme raised €12M', 'raised €')).toBe(true)
+    expect(hasKeyword('Store raises prices', 'raises $')).toBe(false)
+    expect(hasKeyword('Store araises $5', 'raises $')).toBe(false)
+    expect(hasKeyword('c++s', 'c++')).toBe(true)
     expect(hasKeyword('An open-source tool', 'open-source')).toBe(true)
     expect(hasKeyword('Visit the White   House', 'white house')).toBe(true)
     expect(hasKeyword('White\nHouse', 'white house')).toBe(true)
@@ -175,9 +183,27 @@ describe('keyword quality', () => {
   })
 })
 
+describe('funding and Intel headlines', () => {
+  it.each(['hackernews', 'techcrunch-ai'])('places plain funding headlines in startups from %s', (id) => {
+    expect(from(id, 'Acme raises $5M to build billing software')?.category).toBe('startups')
+    expect(from(id, 'Acme raises €12M')?.category).toBe('startups')
+    expect(from(id, 'Acme raised £3M')?.category).toBe('startups')
+    expect(from(id, 'Store raises prices again')?.category).not.toBe('startups')
+  })
+  it('does not call a price rise funding', () => {
+    expect(hn('Store raises prices again')).toBeNull()
+  })
+  it('places clear Intel hardware stories without matching bare intel', () => {
+    expect(cat(hn('Intel Core Ultra gets a refresh'))).toBe('hardware')
+    expect(cat(hn("Intel's next Xeon leaks"))).toBe('hardware')
+    expect(cat(hn('Intel Foundry wins a customer'))).toBe('hardware')
+    expect(hn('Intel officials say the plan is sound')).toBeNull()
+  })
+})
+
 describe('config keywords', () => {
   it('has no keyword that could be a regular expression surprise', () => {
-    for (const c of CATEGORIES) for (const k of c.keywords) expect(k, c.id).toMatch(/^[a-z0-9][a-z0-9 .+-]*$/)
+    for (const c of CATEGORIES) for (const k of c.keywords) expect(k, c.id).toMatch(/^[a-z0-9][a-z0-9 .+$€£-]*$/)
   })
 })
 
