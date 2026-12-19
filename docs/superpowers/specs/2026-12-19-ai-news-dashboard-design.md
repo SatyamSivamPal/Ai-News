@@ -74,10 +74,11 @@ Tested from this PC on 2026-12-19.
 - A failing source never stops the others. The page names any source whose last fetch failed.
 
 ### Freshness
-- Only stories published in the last 48 hours appear. Saved stories stay in a Saved view.
+- Only stories published in the last 48 hours appear, except in DSA & System Design, which shows the last 7 days because those sources post less often. Saved stories stay in a Saved view.
+- The top stories strip only uses stories from the last 48 hours, whatever their category **(my call)**.
 - A story without a readable date is dropped. A Hacker News link whose title carries an earlier year, such as "(2019)", is also dropped.
 - For arXiv, the date is the announcement date. For GitHub, it is the repository's creation date.
-- Some categories will be quiet, especially Research at weekends, Robotics, and DSA & System Design. The page shows fewer stories, or "Quiet right now". It never fills gaps with old ones.
+- Some categories will be quiet, especially Research at weekends and Robotics. The page shows fewer stories, or "Quiet right now". It never fills gaps with old ones.
 
 ### From fetched to shown
 1. **Clean:** strip HTML, shorten the source's own description to two lines. With no description, the card is headline-only.
@@ -94,7 +95,7 @@ Tested from this PC on 2026-12-19.
 ### Refreshing
 - On startup, then every 3 hours while the PC is on, including a catch-up after sleep.
 - "Refresh now" does the same on demand. Only one refresh runs at a time.
-- With no internet, the page shows the last stories still within 48 hours and the last refresh time.
+- With no internet, the page shows the last stories still within their category's time limit and the last refresh time.
 
 ## 5. What the user sees
 

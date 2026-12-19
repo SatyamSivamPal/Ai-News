@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A local, futuristic 3D dashboard showing the last 48 hours of AI and tech news ranked by the user's taste, in seven categories including DSA & System Design.
+**Goal:** A local, futuristic 3D dashboard showing the latest AI and tech news ranked by the user's taste, in seven categories: the last 48 hours, or 7 days for DSA & System Design.
 
 **Architecture:** One Node process fetches sources, stores raw stories in SQLite and serves an API and a React page on `127.0.0.1:4310`. The pipeline is a pure function run when the page asks for news, so taste changes apply at once.
 
@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Server listens on `127.0.0.1` only, port `4310`.
-- Only stories published in the last 48 hours appear. Saved stories are exempt.
+- Only stories published in the last 48 hours appear, except category `systems`, which shows the last 7 days. Saved stories are exempt.
 - At most 8 stories per category. Raw stories older than 14 days are deleted; saves and hides are kept.
 - Refresh on startup, then every 3 hours. One refresh at a time.
 - Requests to sources carry `User-Agent: news-dashboard/0.1` and no personal details.
@@ -64,7 +64,7 @@ interface Story { id: string; memberIds: string[]; title: string; url: string; s
 type Taste = Record<string, number>   // keys: 'source:x', 'category:x', 'keyword:x'
 interface Settings { favourites: string[]; blocked: string[]; disabledSources: string[]; reducedEffects: boolean | null }
 interface SourceConfig { id: string; name: string; home: CategoryId | null; bonus: 0 | 2 | 3 }
-// server/config.ts: CATEGORIES: {id, name, keywords: string[]}[], SOURCES: SourceConfig[], DEFAULT_SETTINGS, PRACTICAL_KEYWORDS, WINDOW_MS, RETENTION_MS, REFRESH_MS
+// server/config.ts: CATEGORIES: {id, name, keywords: string[], windowMs: number}[], SOURCES: SourceConfig[], DEFAULT_SETTINGS, PRACTICAL_KEYWORDS, WINDOW_MS, MAX_WINDOW_MS, RETENTION_MS, REFRESH_MS
 ```
 
 Values to pin:
@@ -91,7 +91,7 @@ Values to pin:
 `systems` keywords must include: algorithm, data structure, leetcode, dynamic programming, hash table, binary tree, coding interview, system design, distributed system, scalability, architecture, load balancing, caching, sharding, database, consensus, microservice.
 
 - [ ] **Step 1:** Add scripts: `dev`, `build` (Vite to `dist/`), `start` (`node server/main.ts`), `test` (`vitest run`), `typecheck` (`tsc --noEmit`), `test:e2e`, `check:sources`. Install the stack above. Add `test-results/` and `playwright-report/` to `.gitignore`.
-- [ ] **Step 2:** Write failing tests: seven categories in the order above, each with at least 10 lowercase keywords; source ids are unique; `WINDOW_MS === 172_800_000`.
+- [ ] **Step 2:** Write failing tests: seven categories in the order above, each with at least 10 lowercase keywords; source ids are unique; `WINDOW_MS === 172_800_000`; `MAX_WINDOW_MS === 604_800_000`; `windowMs` is `MAX_WINDOW_MS` for `systems` and `WINDOW_MS` for every other category.
 - [ ] **Step 3:** Write the config and types. Run `npm test` and `npm run typecheck`. Expected: both pass.
 - [ ] **Step 4:** Commit: `set up project, shared types and news config`
 
@@ -150,7 +150,7 @@ Feed addresses (tested 2026-12-19):
   - `createHttp`: sends the User-Agent, retries once on a network error or 5xx, does not retry 4xx, and rejects after 15 seconds or over 10 MB.
 - [ ] **Step 3:** Implement.
   - Hacker News: `https://hn.algolia.com/api/v1/search_by_date?tags=story&hitsPerPage=200&numericFilters=created_at_i>{since},points>=20`
-  - GitHub: one search each for `topic:llm` and `topic:ai-agents`, with `created:>={date} stars:>=5`, sorted by stars, 20 results.
+  - GitHub: one search each for `topic:llm` and `topic:ai-agents`, with `created:>={date} stars:>=5`, sorted by stars, 20 results. `{date}` is always `now - WINDOW_MS`, even when `since` is earlier; otherwise week-old repositories would crowd out new ones.
   - Anthropic: use `fast-xml-parser`'s HTML options or a small tolerant matcher keyed on `<article>`, `<time>`, `/news/` links and `<h3>`, never on generated class names.
 - [ ] **Step 4:** `check:sources` fetches all sources, 4 at a time, and prints id, count, newest date or error. Run it. Expected: every source reports a count without an error; arXiv may report 0 at weekends.
 - [ ] **Step 5:** Run tests. Commit: `add news sources`
@@ -182,7 +182,7 @@ separate('Robot learns to walk', 'Chip maker raises funding')                   
 ```
 
   Also: long text is cut at a word boundary and ends with `…`; the earliest member leads; the lead uses its own description, or else the first one available in the group.
-- [ ] **Step 2:** Implement. Titles match when the Jaccard similarity of their lowercase word sets, without common stop words, is at least 0.6 **and** their sets of words containing digits are equal. Compare each story with group leads only.
+- [ ] **Step 2:** Implement. Titles match when the Jaccard similarity of their lowercase word sets, without common stop words, is at least 0.6 **and** their sets of words containing digits are equal **and** they were published within 48 hours of each other. Stories with the same link always merge. Compare each story with group leads only. Test the 48-hour rule too.
 - [ ] **Step 3:** Run tests. Commit: `clean and merge stories`
 
 ### Task 4: Block and categorise
@@ -230,7 +230,7 @@ function buildNews(input: { stories: StoredStory[]; hiddenIds: Set<string>; tast
 ```
 
 Score:
-- recency: `40 * (1 - age / 48h)`
+- recency: `40 * (1 - age / windowMs)`, using the story's category
 - popularity: `20 * min(1, log10(1 + p) / 3)`
 - practical keyword present: `+15`
 - favourite named in the title, or is the source: `+15`
@@ -238,13 +238,15 @@ Score:
 
 - [ ] **Step 1:** Write failing tests:
   - Each score part changes the result by the amount above.
-  - A story exactly 48 hours old is included; 1 ms older is not.
+  - In `coding`, a story exactly 48 hours old is included; 1 ms older is not.
+  - In `systems`, a story exactly 7 days old is included; 1 ms older is not.
+  - A 3-day-old `systems` story appears in its category but never in `top`, even with the highest score.
   - Ten stories in a category gives 8 shown with `total: 10`.
   - All seven categories are returned, even when empty.
   - Stories from disabled sources are left out.
   - Hiding story A also hides it when an earlier copy from another source later becomes the lead.
-  - `top` holds the 3 highest scores across categories.
-- [ ] **Step 2:** Implement in this order: window, disabled sources, group, hidden (any member hidden hides the group), blocked, classify, score, cut.
+  - `top` holds the 3 highest scores across categories among stories at most `WINDOW_MS` old.
+- [ ] **Step 2:** Implement in this order: `MAX_WINDOW_MS`, disabled sources, group, hidden (any member hidden hides the group), blocked, classify, the category's `windowMs` by the lead's age, score, cut.
 - [ ] **Step 3:** Run tests. Commit: `rank and assemble news`
 
 ### Task 6: Store
@@ -299,6 +301,7 @@ function startScheduler(refresher: Refresher, now: () => number): () => void   /
 - [ ] **Step 1:** Write failing tests, using fake timers:
   - Two `run()` calls at once fetch each source once.
   - One failing source is listed by name; the others are stored.
+  - Sources receive `since = now - MAX_WINDOW_MS`.
   - At most 4 sources are fetched at the same time. Disabled sources are not fetched.
   - The scheduler runs at start, then after 3 hours.
   - If the clock jumps 8 hours, it runs within 1 minute.
