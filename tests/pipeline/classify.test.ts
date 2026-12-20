@@ -46,7 +46,7 @@ describe('hasKeyword', () => {
     expect(hasKeyword('Learning C++, fast', 'c++')).toBe(true)
     expect(hasKeyword('Learning xC++', 'c++')).toBe(false)
     expect(hasKeyword('Acme raises $5M', 'raises $')).toBe(true)
-    expect(hasKeyword('Acme raised €12M', 'raised €')).toBe(true)
+    expect(hasKeyword('Acme raised \u20ac12M', 'raised \u20ac')).toBe(true)
     expect(hasKeyword('Store raises prices', 'raises $')).toBe(false)
     expect(hasKeyword('Store araises $5', 'raises $')).toBe(false)
     expect(hasKeyword('c++s', 'c++')).toBe(true)
@@ -109,10 +109,10 @@ describe('classify examples', () => {
 describe('classify scoring', () => {
   it('needs a title keyword from a general source', () => {
     expect(hn('Pleasant weather', 'a robot')).toBeNull()
-    expect(hn('Pleasant weather', 'a robot and a humanoid and a drone')).toMatchObject({ category: 'robotics' })
+    expect(hn('Pleasant weather', 'a robot and a humanoid and a quadruped')).toMatchObject({ category: 'robotics' })
   })
   it('counts three description-only keywords as enough', () => {
-    expect(hn('Pleasant weather', 'robot humanoid drone')).toMatchObject({ category: 'robotics' })
+    expect(hn('Pleasant weather', 'robot humanoid quadruped')).toMatchObject({ category: 'robotics' })
   })
   it('lets a bonus-3 source place a story in its home category without keywords', () => {
     expect(from('openai', 'Our plans for the year')).toMatchObject({ category: 'models' })
@@ -130,12 +130,12 @@ describe('classify scoring', () => {
     // models: 3 (bonus) + 0, systems: 3 (title keyword) -> tie, home wins
     expect(from('openai', 'Notes on database design')).toMatchObject({ category: 'models' })
     // no home: tie between coding (github) and startups (acquisition) -> config order, coding
-    expect(cat(hn('GitHub acquisition'))).toBe('coding')
+    expect(cat(hn('GitHub acquisition deal'))).toBe('coding')
   })
   it('returns matched keywords of the chosen category, title first, without duplicates', () => {
-    const r = hn('A robot and a humanoid', 'a drone, a robot, and a quadruped')
+    const r = hn('A robot and a humanoid', 'an exoskeleton, a robot, and a quadruped')
     expect(r?.category).toBe('robotics')
-    expect(r?.keywords).toEqual(['robot', 'humanoid', 'drone', 'quadruped'])
+    expect(r?.keywords).toEqual(['robot', 'humanoid', 'quadruped', 'exoskeleton'])
   })
   it('returns no keywords from other categories', () => {
     expect(hn('Humanoid robot uses a gpu')?.keywords).toEqual(['robot', 'humanoid'])
@@ -177,17 +177,17 @@ describe('keyword quality', () => {
     expect(cat(hn('ChatGPT adds a voice mode'))).toBe('models')
     expect(cat(hn('A new AI model beats the benchmark'))).toBe('models')
     expect(cat(hn('Shed the load: how we handle failover'))).toBe('systems')
-    expect(cat(hn('What we learned from scaling Git to millions of repos'))).toBe('systems')
+    expect(cat(hn('Horizontal scaling lessons from our Git servers'))).toBe('systems')
     expect(cat(hn('Just how fast can a Postgres queue go'))).toBe('systems')
-    expect(cat(hn('A distributed lock service'))).toBe('systems')
+    expect(cat(hn('A distributed lock service for Redis'))).toBe('systems')
   })
 })
 
 describe('funding and Intel headlines', () => {
   it.each(['hackernews', 'techcrunch-ai'])('places plain funding headlines in startups from %s', (id) => {
     expect(from(id, 'Acme raises $5M to build billing software')?.category).toBe('startups')
-    expect(from(id, 'Acme raises €12M')?.category).toBe('startups')
-    expect(from(id, 'Acme raised £3M')?.category).toBe('startups')
+    expect(from(id, 'Acme raises \u20ac12M')?.category).toBe('startups')
+    expect(from(id, 'Acme raised \u00a33M')?.category).toBe('startups')
     expect(from(id, 'Store raises prices again')?.category).not.toBe('startups')
   })
   it('does not call a price rise funding', () => {
@@ -201,9 +201,61 @@ describe('funding and Intel headlines', () => {
   })
 })
 
+describe('overlapping keywords', () => {
+  it('scores a phrase once when a shorter keyword lies inside a longer matched one', () => {
+    expect(hn('Database replication lag explained')?.keywords).toEqual(['database replication'])
+    expect(hn('A rate limiting primer', 'Why database replication, sharding...')).toMatchObject({ category: 'systems' })
+  })
+  it('does not lift a weak story over the threshold by counting a phrase twice', () => {
+    expect(hn('Pleasant weather', 'database replication and sharding')).toBeNull()
+  })
+  it('counts a separate occurrence of the shorter keyword', () => {
+    expect(hn('Database replication and a database backup')?.keywords).toEqual(['database', 'database replication'])
+  })
+  it('does not double count the Intel names', () => {
+    expect(hn('Intel Core Ultra gets a refresh', 'Pleasant weather and a database')?.category).toBe('hardware')
+    expect(hn('Pleasant weather', 'Intel Core and Xeon')).toBeNull()
+  })
+})
+
+describe('specific keywords instead of vague single words', () => {
+  it.each([
+    'Managing distributed teams', 'Government funding for schools', 'Reading Kafka in Prague',
+    'A military drone strike', 'Foundry tours in Birmingham', 'House valuation tips', 'Retail investors panic',
+    'Language acquisition in toddlers', 'Scaling a mountain', 'Researchers say the moon is dusty',
+  ])('does not categorise "%s"', (title) => {
+    expect(hn(title)).toBeNull()
+  })
+  it.each([
+    ['Startup shows delivery drone', 'robotics'],
+    ['Drone swarm learns to fly', 'robotics'],
+    ['Startup raises $40M Series B', 'startups'],
+    ['Acme closes a funding round', 'startups'],
+    ['Acme hits a $2 billion valuation', 'startups'],
+    ['Acme signs an acquisition deal', 'startups'],
+    ['Why we run Apache Kafka', 'systems'],
+    ['Distributed consensus in practice', 'systems'],
+    ['Vertical scaling for Postgres', 'systems'],
+    ['AI researchers publish new results', 'research'],
+  ])('places "%s" in %s', (title, expected) => {
+    expect(cat(hn(title))).toBe(expected)
+  })
+})
+
 describe('config keywords', () => {
+  it('has no duplicate keyword within a category', () => {
+    for (const c of CATEGORIES) expect(new Set(c.keywords).size, c.id).toBe(c.keywords.length)
+  })
+  it('has no replacement characters from a bad file encoding', () => {
+    for (const c of CATEGORIES) for (const k of c.keywords) expect(k, c.id).not.toContain('\ufffd')
+  })
+  it('keeps the euro and pound funding keywords intact', () => {
+    const k = CATEGORIES.find((c) => c.id === 'startups')!.keywords
+    expect(k).toContain('raises \u20ac')
+    expect(k).toContain('raised \u00a3')
+  })
   it('has no keyword that could be a regular expression surprise', () => {
-    for (const c of CATEGORIES) for (const k of c.keywords) expect(k, c.id).toMatch(/^[a-z0-9][a-z0-9 .+$€£-]*$/)
+    for (const c of CATEGORIES) for (const k of c.keywords) expect(k, c.id).toMatch(/^[a-z0-9][a-z0-9 .+$\u20ac\u00a3-]*$/)
   })
 })
 

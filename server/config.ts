@@ -26,33 +26,33 @@ export const CATEGORIES: CategoryConfig[] = [
   },
   {
     id: 'research', name: 'Research', windowMs: WINDOW_MS,
-    keywords: ['research paper', 'scientific paper', 'arxiv', 'benchmark', 'peer review', 'researchers', 'dataset', 'neural network',
-      'transformer model', 'vision transformer', 'reinforcement learning', 'ai alignment', 'interpretability', 'pretraining', 'scaling law', 'preprint'],
+    keywords: ['research paper', 'scientific paper', 'arxiv', 'benchmark', 'peer review', 'ai researchers', 'ai research', 'dataset', 'neural network',
+      'transformer model', 'reinforcement learning', 'ai alignment', 'interpretability', 'pretraining', 'scaling law', 'preprint'],
   },
   {
     id: 'robotics', name: 'Robotics', windowMs: WINDOW_MS,
-    keywords: ['robot', 'robotics', 'humanoid', 'drone', 'autonomous vehicle', 'autonomous driving', 'autonomous drone', 'self-driving', 'manipulator',
+    keywords: ['robot', 'robotics', 'humanoid', 'delivery drone', 'drone delivery', 'drone swarm', 'quadcopter', 'autonomous vehicle', 'autonomous driving', 'autonomous drone', 'self-driving', 'manipulator',
       'actuator', 'quadruped', 'exoskeleton', 'warehouse automation', 'robotaxi', 'boston dynamics', 'lidar'],
   },
   {
     id: 'hardware', name: 'Chips & Hardware', windowMs: WINDOW_MS,
     keywords: ['gpu', 'ai chip', 'chipmaker', 'chip maker', 'chip export', 'chip design', 'semiconductor', 'nvidia', 'tpu', 'cpu', 'wafer', 'tsmc', 'data center',
-      'hbm', 'ai accelerator', 'processor', 'amd', 'intel core', 'intel xeon', 'intel arc', 'intel foundry', 'xeon', 'core ultra', 'intel gaudi', 'intel ceo', 'nova lake', 'panther lake',
-      'cuda', 'dram', 'nand', 'ssd', 'foundry'],
+      'hbm', 'ai accelerator', 'processor', 'amd', 'intel core', 'intel arc', 'intel foundry', 'xeon', 'intel gaudi', 'intel ceo', 'nova lake', 'panther lake',
+      'cuda', 'dram', 'nand', 'ssd'],
   },
   {
     id: 'startups', name: 'Startups & Funding', windowMs: WINDOW_MS,
-    keywords: ['startup', 'funding', 'funding round', 'series a', 'series b', 'series c', 'seed round', 'valuation',
-      'raises $', 'raised $', 'raise $', 'raises €', 'raised €', 'raises £', 'raised £',
-      'venture capital', 'venture fund', 'investors', 'acquires', 'acquisition', 'ipo', 'unicorn', 'bridge round'],
+    keywords: ['startup', 'funding round', 'seed funding', 'venture funding', 'secures funding', 'series a', 'series b', 'series c', 'seed round', 'valuation of $', 'billion valuation',
+      'raises $', 'raised $', 'raise $', 'raises \u20ac', 'raised \u20ac', 'raises \u00a3', 'raised \u00a3',
+      'venture capital', 'venture fund', 'angel investor', 'lead investor', 'venture-backed', 'acquires', 'acquisition deal', 'acquihire', 'ipo', 'unicorn', 'bridge round'],
   },
   {
     id: 'systems', name: 'DSA & System Design', windowMs: MAX_WINDOW_MS,
     keywords: ['algorithm', 'data structure', 'leetcode', 'dynamic programming', 'hash table', 'binary tree',
       'coding interview', 'system design', 'distributed system', 'scalability', 'architecture',
       'load balancing', 'caching', 'sharding', 'database', 'consensus', 'microservice', 'database replication',
-      'latency', 'message queue', 'distributed', 'scaling', 'failover', 'fault tolerance', 'high availability',
-      'rate limiting', 'throughput', 'postgres', 'redis', 'kafka', 'paxos', 'bloom filter', 'b-tree', 'time complexity'],
+      'latency', 'message queue', 'distributed database', 'distributed computing', 'distributed consensus', 'distributed lock', 'horizontal scaling', 'vertical scaling', 'autoscaling', 'failover', 'fault tolerance', 'high availability',
+      'rate limiting', 'throughput', 'postgres', 'redis', 'apache kafka', 'kafka consumer', 'paxos', 'bloom filter', 'b-tree', 'time complexity'],
   },
 ]
 
