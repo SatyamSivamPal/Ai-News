@@ -5,6 +5,8 @@ import type { Store } from './store.ts'
 export interface RefreshStatus {
   refreshing: boolean
   lastRefreshAt: number | null
+  /** Finish time of the last attempt if it was unsuccessful, else null. Memory only. */
+  lastFailedAt: number | null
   failedSources: string[]
 }
 
@@ -16,6 +18,7 @@ export interface Refresher {
 export const CHECK_MS = 60_000
 export const RETRY_MS = 10 * 60_000
 const CONCURRENCY = 4
+const LOG_MESSAGE_MAX = 200
 const META_LAST = 'lastRefreshAt'
 const META_FAILED = 'failedSources'
 
@@ -46,10 +49,16 @@ function readFailed(store: Store): string[] {
   }
 }
 
+function shortMessage(err: unknown): string {
+  const text = err instanceof Error ? err.message : String(err)
+  return text.replace(/[\x00-\x1f\x7f\s]+/g, ' ').trim().slice(0, LOG_MESSAGE_MAX)
+}
+
 export function createRefresher(deps: RefresherDeps): Refresher {
   const { sources, store, http, now } = deps
   const log = deps.log ?? console.error
   let current: Promise<void> | null = null
+  let lastFailedAt: number | null = null
 
   async function refresh(): Promise<void> {
     const startedAt = now()
@@ -69,7 +78,7 @@ export function createRefresher(deps: RefresherDeps): Refresher {
           stories = await source.fetch({ since, now: startedAt, http })
         } catch (err) {
           failed.add(source.id)
-          log(`source ${source.id} failed: ${err instanceof Error ? err.message : String(err)}`)
+          log(`source ${source.id} failed: ${shortMessage(err)}`)
           continue
         }
         try {
@@ -91,50 +100,45 @@ export function createRefresher(deps: RefresherDeps): Refresher {
       const finishedAt = now()
       store.setMeta(META_LAST, String(finishedAt))
       store.prune(finishedAt)
+      lastFailedAt = null
+    } else {
+      lastFailedAt = now()
     }
   }
 
   return {
     run() {
       if (current) return current
-      const p = refresh().finally(() => { current = null })
+      const p = refresh().catch((err: unknown) => {
+        lastFailedAt = now()
+        throw err
+      }).finally(() => { current = null })
       current = p
       return p
     },
     status() {
-      return { refreshing: current !== null, lastRefreshAt: readLast(store), failedSources: readFailed(store) }
+      return { refreshing: current !== null, lastRefreshAt: readLast(store), lastFailedAt, failedSources: readFailed(store) }
     },
   }
 }
 
-/**
- * Checks every minute whether a refresh is due. The scheduler remembers its own
- * last failed attempt (status() carries no attempt time), so a failed manual run
- * cannot cause a retry storm: at most one scheduled retry per RETRY_MS.
- */
+/** Checks every minute whether a refresh is due, using only the refresher's status. */
 export function startScheduler(refresher: Refresher, now: () => number): () => void {
   let busy = false
-  let lastFailedAt: number | null = null
 
   function due(t: number): boolean {
-    const last = refresher.status().lastRefreshAt
-    if (lastFailedAt !== null && (last === null || lastFailedAt > last)) {
-      return t < lastFailedAt || t - lastFailedAt >= RETRY_MS
-    }
-    return last === null || t < last || t - last >= REFRESH_MS
+    const { lastRefreshAt, lastFailedAt } = refresher.status()
+    if (lastFailedAt !== null) return t < lastFailedAt || t - lastFailedAt >= RETRY_MS
+    return lastRefreshAt === null || t < lastRefreshAt || t - lastRefreshAt >= REFRESH_MS
   }
 
   async function tick(): Promise<void> {
     if (busy) return
-    const t = now()
+    busy = true
     try {
-      busy = true
-      if (!due(t)) return
-      await refresher.run()
-      const last = refresher.status().lastRefreshAt
-      lastFailedAt = last !== null && last >= t ? null : now()
+      if (due(now())) await refresher.run()
     } catch {
-      lastFailedAt = now()
+      // run() records its own failure in status(); the next due check decides when to retry
     } finally {
       busy = false
     }

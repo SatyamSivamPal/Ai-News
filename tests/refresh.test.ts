@@ -57,6 +57,19 @@ describe('run', () => {
     expect(log.mock.calls[0][0]).toContain('b')
   })
 
+  it('logs one short line for a long multi-line error and for a non-Error throw', async () => {
+    const log = vi.fn()
+    const noisy: Source = { id: 'noisy', fetch: async () => { throw new Error('line one\n\tline two\r\n' + 'x'.repeat(5000)) } }
+    const weird: Source = { id: 'weird', fetch: async () => { throw 'plain\nstring' } }
+    await make([noisy, weird, okSource('a')], log).run()
+    expect(log).toHaveBeenCalledTimes(2)
+    const [a, b] = log.mock.calls.map((c) => c[0] as string)
+    expect(a).not.toMatch(/[\x00-\x1f]/)
+    expect(a.startsWith('source noisy failed: line one line two xxx')).toBe(true)
+    expect(a.length).toBeLessThanOrEqual('source noisy failed: '.length + 200)
+    expect(b).toBe('source weird failed: plain string')
+  })
+
   it('counts a synchronous throw as that source failing', async () => {
     const bad: Source = { id: 'bad', fetch: () => { throw new Error('sync') } }
     const r = make([bad, okSource('a')])
@@ -107,7 +120,7 @@ describe('run', () => {
     const r = make([{ id: 'a', fetch }, { id: 'b', fetch }])
     await r.run()
     expect(fetch).not.toHaveBeenCalled()
-    expect(r.status()).toEqual({ refreshing: false, lastRefreshAt: START, failedSources: [] })
+    expect(r.status()).toEqual({ refreshing: false, lastRefreshAt: START, lastFailedAt: null, failedSources: [] })
   })
 
   it('stores each source as soon as it finishes', async () => {
@@ -153,7 +166,7 @@ describe('run', () => {
     vi.setSystemTime(START + HOUR)
     const r2 = make([failSource('a'), failSource('b')])
     await r2.run()
-    expect(r2.status()).toEqual({ refreshing: false, lastRefreshAt: START, failedSources: ['a', 'b'] })
+    expect(r2.status()).toEqual({ refreshing: false, lastRefreshAt: START, lastFailedAt: START + HOUR, failedSources: ['a', 'b'] })
   })
 
   it('records the time the run finished and prunes old stories', async () => {
@@ -171,10 +184,10 @@ describe('run', () => {
 
   it('keeps status across a restart and ignores damaged values', async () => {
     await make([okSource('a'), failSource('b')]).run()
-    expect(make([]).status()).toEqual({ refreshing: false, lastRefreshAt: START, failedSources: ['b'] })
+    expect(make([]).status()).toEqual({ refreshing: false, lastRefreshAt: START, lastFailedAt: null, failedSources: ['b'] })
     store.setMeta('lastRefreshAt', 'banana')
     store.setMeta('failedSources', '{"x":1}')
-    expect(make([]).status()).toEqual({ refreshing: false, lastRefreshAt: null, failedSources: [] })
+    expect(make([]).status()).toEqual({ refreshing: false, lastRefreshAt: null, lastFailedAt: null, failedSources: [] })
     store.setMeta('failedSources', '[1,2')
     expect(make([]).status().failedSources).toEqual([])
   })
@@ -243,12 +256,16 @@ describe('scheduler', () => {
   })
 
   it('retries after 10 minutes, not 3 hours, when run rejects, without an unhandled rejection', async () => {
-    const run = vi.fn(async () => { throw new Error('db') })
+    const broken = { ...store, upsertStories: () => { throw new Error('db') } } as Store
+    const inner = createRefresher({ sources: [okSource('a')], store: broken, http, now, log: silent })
+    const run = vi.fn(() => inner.run())
     const unhandled = vi.fn()
     process.on('unhandledRejection', unhandled)
     try {
-      stop = startScheduler({ run, status: () => ({ refreshing: false, lastRefreshAt: null, failedSources: [] }) }, now)
-      await vi.advanceTimersByTimeAsync(RETRY_MS)
+      stop = startScheduler({ run, status: () => inner.status() }, now)
+      await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
+      expect(run).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(MINUTE)
       expect(run).toHaveBeenCalledTimes(2)
       await vi.advanceTimersByTimeAsync(0)
       expect(unhandled).not.toHaveBeenCalled()
@@ -257,10 +274,62 @@ describe('scheduler', () => {
     }
   })
 
+  it('does not retry a failed manual run until 10 minutes later', async () => {
+    const inner = make([failSource('a')])
+    const run = vi.fn(() => inner.run())
+    await inner.run() // manual run fails before the scheduler starts
+    stop = startScheduler({ run, status: () => inner.status() }, now)
+    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
+    expect(run).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a manual run rejecting with a storage error the same way', async () => {
+    const broken = { ...store, upsertStories: () => { throw new Error('disk full') } } as Store
+    const inner = createRefresher({ sources: [okSource('a')], store: broken, http, now, log: silent })
+    const run = vi.fn(() => inner.run())
+    await expect(inner.run()).rejects.toThrow('disk full')
+    stop = startScheduler({ run, status: () => inner.status() }, now)
+    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
+    expect(run).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(run).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries every 10 minutes, not every minute, when the clock was set back and sources keep failing', async () => {
+    const good = make([okSource('a')])
+    await good.run() // lastRefreshAt = START
+    vi.setSystemTime(START - 5 * HOUR) // clock set back: lastRefreshAt is in the future
+    const inner = make([failSource('a')])
+    const run = vi.fn(() => inner.run())
+    stop = startScheduler({ run, status: () => ({ ...inner.status(), lastRefreshAt: START }) }, now)
+    await vi.advanceTimersByTimeAsync(30 * MINUTE)
+    expect(run.mock.calls.length).toBeGreaterThanOrEqual(3)
+    expect(run.mock.calls.length).toBeLessThanOrEqual(4)
+  })
+
+  it('returns to the 3-hour rule after a success following failures', async () => {
+    let failing = true
+    const flaky: Source = { id: 'a', fetch: async () => { if (failing) throw new Error('x'); return [] } }
+    const inner = make([flaky])
+    const run = vi.fn(() => inner.run())
+    stop = startScheduler({ run, status: () => inner.status() }, now)
+    await vi.advanceTimersByTimeAsync(0)
+    failing = false
+    await vi.advanceTimersByTimeAsync(RETRY_MS)
+    expect(run).toHaveBeenCalledTimes(2)
+    expect(inner.status().lastFailedAt).toBeNull()
+    await vi.advanceTimersByTimeAsync(RETRY_MS * 2)
+    expect(run).toHaveBeenCalledTimes(2)
+    await vi.advanceTimersByTimeAsync(REFRESH_MS)
+    expect(run).toHaveBeenCalledTimes(3)
+  })
+
   it('does not start a second refresh while one is running', async () => {
     let release!: () => void
     const run = vi.fn(() => new Promise<void>((res) => { release = res }))
-    stop = startScheduler({ run, status: () => ({ refreshing: true, lastRefreshAt: null, failedSources: [] }) }, now)
+    stop = startScheduler({ run, status: () => ({ refreshing: true, lastRefreshAt: null, lastFailedAt: null, failedSources: [] }) }, now)
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
     expect(run).toHaveBeenCalledTimes(1)
     release()
