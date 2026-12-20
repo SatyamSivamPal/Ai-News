@@ -246,7 +246,7 @@ Score:
   - Stories from disabled sources are left out.
   - Hiding story A also hides it when an earlier copy from another source later becomes the lead.
   - `top` holds the 3 highest scores across categories among stories at most `WINDOW_MS` old.
-- [ ] **Step 2:** Implement in this order: `MAX_WINDOW_MS`, disabled sources, group, hidden (any member hidden hides the group), blocked, classify, the category's `windowMs` by the lead's age, score, cut.
+- [ ] **Step 2:** Implement in this order: drop stories outside `MAX_WINDOW_MS` or from disabled sources **unless their id is hidden**, group, hidden (any member hidden hides the group), blocked, classify, the category's `windowMs` by the lead's age, score, take `top` from the full lists, cut to 8.
 - [ ] **Step 3:** Run tests. Commit: `rank and assemble news`
 
 ### Task 6: Store
