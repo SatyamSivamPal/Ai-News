@@ -351,41 +351,50 @@ function startScheduler(refresher: Refresher, now: () => number): () => void   /
 
 ---
 
-## Phase 2: 3D
+## Phase 2: Minimal redesign and globe
 
-### Task 10: Globe and flight
+Replaces the original Tasks 10 and 11. Reference: `docs/superpowers/mockups/2026-12-20-dark-with-globe.png` and spec section 5.
 
-**Files:** Create `web/src/scene/{layout,Globe,Cluster,CameraRig,Scene}.tsx`, `web/src/effects.ts`. Test: `tests/web/{layout,effects}.test.ts`, `tests/e2e/globe.spec.ts`
+### Task 10: Minimal redesign
+
+**Files:** Modify `web/src/App.tsx`, `web/src/components/*`, `web/src/logic.ts`, `web/src/styles.css`, `package.json`. Create `web/src/components/TopicNav.tsx`, `web/src/components/TopicView.tsx`. Remove `CategoryNav.tsx`, `ListView.tsx` and the second font. Test: `tests/web/logic.test.ts`, `tests/e2e/news.spec.ts`
 
 **Interfaces:** Produces:
 
 ```ts
-function clusterPositions(count: number, radius: number): [number, number, number][]
-function clusterScale(total: number): number      // 0.6 at 0 stories to 1.4 at 20 or more
-function chooseView(i: { webgl: boolean; listChosen: boolean }): 'globe' | 'list'
-function chooseEffects(i: { setting: boolean | null; systemReduced: boolean; slow: boolean }): 'full' | 'reduced'
+type TopicId = 'top' | CategoryId
+function topicFromHash(hash: string): TopicId            // unknown or empty gives 'top'
+<TopicView topic news onAction onActiveStory />          // onActiveStory(id: string | null) on hover or focus
+// App leaves an empty left column, <div class="globe-slot">, for Task 11
 ```
 
-- [ ] **Step 1:** Write failing unit tests: 7 positions are on the sphere and at least `0.8 * radius` apart; scale limits hold; a saved setting wins over the system setting; with no setting, either `systemReduced` or `slow` gives `reduced`.
-- [ ] **Step 2:** Write failing browser tests: selecting Robotics opens its cards; Escape returns to the globe; clusters can be reached with Tab and opened with Enter; with WebGL disabled, the list view appears.
-- [ ] **Step 3:** Implement.
-  - Load the scene separately from the main page code.
-  - Globe is one point cloud. Glow uses additive sprites, not post-processing. Pixel ratio is capped at 1.5.
-  - Cluster labels are real HTML buttons. Rotation pauses while one has focus or the pointer.
-  - `slow` becomes true after 3 seconds averaging under 30 frames a second. Rendering stops when the tab is hidden.
-  - Reduced effects: no rotation, glow or flight; the view changes at once.
-- [ ] **Step 4:** Run tests. Commit: `add 3D globe`
+Values: background `#111a2b`, text `#eef2f8`, quiet text `#9ba9bf`, accent `#9cc4ff`. Schibsted Grotesk only. Headlines 19px, topic title 30px. Below 1000px wide there is one centred column and no globe slot.
 
-### Task 11: Cards in space and performance
+- [ ] **Step 1:** Write failing tests: `topicFromHash`; the page opens on Top stories; choosing Robotics shows only its stories and survives a reload; Save and Hide appear on hover and on focus; a saved story is marked without hover; "8 of 29" style counts appear by the topic title; all earlier behaviours (failed request, server not running, failed sources, cards staying put, blocked words, empty states) still pass against the new layout.
+- [ ] **Step 2:** Rebuild the page to match the reference. Keep `api.tsx`. Delete styles and components that are no longer used.
+- [ ] **Step 3:** If settings fail to load at page start, load them again after the next successful news load. Test it.
+- [ ] **Step 4:** Take screenshots at 1920x1080, 1366x768 and 800x900 and compare with the reference. Run all tests. Commit: `redesign page in a minimal style`
 
-**Files:** Create `web/src/components/CategoryView.tsx`, `tests/e2e/performance.spec.ts`. Modify `StoryCard.tsx`, `SettingsPanel.tsx`. Test: `tests/e2e/globe.spec.ts`
+### Task 11: Globe
 
-- [ ] **Step 1:** Write failing browser tests: cards show title, description, source, age and "+N sources"; a story without a description has no empty gap; the pointer tilts a card in full effects but not in reduced; the reduced effects and list view choices survive a reload.
-- [ ] **Step 2:** Implement. Cards are HTML over the scene with a CSS tilt of at most 8 degrees. Show the top 3 stories along the bottom of the globe view.
-- [ ] **Step 3:** Write a performance check on the production build in a visible Edge window: usable within 3 seconds, and at least 30 frames a second averaged over 10 seconds. If it fails, reduce point count first, then glow.
-- [ ] **Step 4:** Take screenshots at 1920×1080 and 1366×768 and correct overlap or unreadable text. Commit: `add tilting cards and performance check`
+**Files:** Create `web/src/globe/{points,Globe}.ts(x)`, `web/src/effects.ts`. Modify `App.tsx`. Test: `tests/web/{points,effects}.test.ts`, `tests/e2e/globe.spec.ts`, `tests/e2e/performance.spec.ts`
 
-**Checkpoint:** show the user the 3D view.
+**Interfaces:** Produces:
+
+```ts
+function spherePoints(count: number): Float32Array                       // even spread, unit sphere
+function storyPoint(storyId: string, taken: Set<number>, count: number): number   // steady index per story, no clashes
+function chooseEffects(i: { setting: boolean | null; systemReduced: boolean; slow: boolean }): 'full' | 'reduced'
+<Globe storyIds activeStoryId effects />
+```
+
+- [ ] **Step 1:** Write failing unit tests: 900 points lie on the unit sphere and are evenly spread; the same story always gets the same point; two stories never share one; a saved setting wins over the system setting; with no setting, `systemReduced` or `slow` gives `reduced`.
+- [ ] **Step 2:** Write failing browser tests: the globe appears beside the list; it is hidden from screen readers; with WebGL disabled or the window under 1000px, the list is centred and everything works; with reduced effects nothing moves.
+- [ ] **Step 3:** Implement with React Three Fiber, loaded separately from the main page code. One point cloud plus bright dots. No post-processing, and pixel ratio at most 1.5. A full turn takes about 48 seconds. An active story's dot turns to the front within 600 ms, then the globe resumes. `slow` becomes true after 3 seconds under 30 frames a second. Rendering stops when the tab is hidden.
+- [ ] **Step 4:** Check performance on the production build in a visible Edge window: list usable within 3 seconds, and at least 30 frames a second over 10 seconds. If it fails, reduce points first.
+- [ ] **Step 5:** Compare screenshots with the reference. Run all tests. Commit: `add globe`
+
+**Checkpoint:** show the user before Phase 3.
 
 ---
 

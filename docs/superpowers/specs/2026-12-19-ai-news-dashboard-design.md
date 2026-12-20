@@ -1,7 +1,7 @@
 # AI News Dashboard: Design
 
 Date: 2026-12-19
-Status: approved 2026-12-19, then revised the same day at the user's request: the Practice section was removed (it exists in another project) and DSA and system design became a news category
+Status: approved 2026-12-19, then revised the same day at the user's request: the Practice section was removed (it exists in another project) and DSA and system design became a news category. On 2026-12-20 the user asked for a cleaner, minimalist look and chose "Dark, with globe" from three mockups; section 5 was rewritten
 
 Items marked **(my call)** were not discussed. They are proposals to check while reading.
 
@@ -99,36 +99,30 @@ Tested from this PC on 2026-12-19.
 
 ## 5. What the user sees
 
+Chosen mockup: `docs/superpowers/mockups/2026-12-20-dark-with-globe.png`. It is the reference for look and spacing.
+
 ```
-+--------------------------------------------------------------+
-| AI NEWS        updated 12 min ago  [Refresh] [Saved] [Set]   |
-|                                                              |
-|                  * Robotics                                  |
-|      AI Models *      .-"""-.       * Research               |
-|                      /  globe \                              |
-|   Coding Tools *     \ rotates/     * Chips                  |
-|                       '-...-'                                |
-|         Startups *               * DSA & System Design       |
-|                                                              |
-|  TOP NOW:  headline  |  headline  |  headline                |
-+--------------------------------------------------------------+
-   click a cluster -> camera flies in -> tilting cards
-   +-----------------------------+
-   | Headline                    |
-   | Two-line description        |
-   | Source - 3h ago - +2 sources|
-   | [Save] [Hide]               |
-   +-----------------------------+
++----------------------------+------------------------------------+
+|                            | AI News  Updated 5 min ago         |
+|         . : : .            |          Refresh  Saved  Settings  |
+|      . :  o   : .          | Top stories  AI Models  Research.. |
+|     :    globe   o :       |                                    |
+|      ` :  o   : `          | AI Models                          |
+|         ` : : `            | Headline                           |
+|                            | Hacker News, 3h ago    Save  Hide  |
+|   stays in place           | Headline ...          (scrolls)    |
++----------------------------+------------------------------------+
 ```
 
-- Dark background, cyan and violet glow.
-- The globe turns slowly. Cluster size reflects how many fresh stories it holds.
+- Plain dark blue background, one pale blue accent, one typeface. No glow, gradients, boxes, shadows or timeline bars.
+- One topic at a time: Top stories first, then the seven categories. Choosing another topic swaps the list. The chosen topic survives a reload.
+- A story is a headline, up to two lines of description, source and age. Save and Hide appear on hover or keyboard focus, and always on touch screens. A saved story shows that it is saved without hovering.
+- The globe is made of small dots and turns slowly. Each bright dot is one story in the chosen topic. Pointing at or focusing a headline turns its dot to the front and lights it **(my call)**.
+- The globe is decoration: everything works without it. It is left out in narrow windows or when 3D cannot start, and the list is then centred.
 - Opening a story opens the original article in a new tab.
-- Story text is normal page text over the 3D scene, so it stays sharp and selectable.
-- **Reduced effects** turns off glow, flight and tilt. It starts on if Windows asks for reduced motion.
-- **List view** shows everything without 3D. It is used automatically if 3D cannot start.
-- Everything works by keyboard.
-- Settings: favourites, blocked keywords, sources on or off, reduced effects, reset taste.
+- **Reduced effects** keeps the globe still. It starts on if Windows asks for reduced motion.
+- Everything works by keyboard. Settings and Saved keep their functions in the same plain style.
+- This replaces the earlier control room look, the fly-through between clusters and the tilting cards.
 
 ## 6. How it is built
 
@@ -147,7 +141,7 @@ The user left these choices to the builder, so all of this section is **(my call
 | Store | Read and write SQLite |
 | Scheduler | Decide when to refresh; prevent overlap |
 | API | Connect the page to the parts above |
-| Page | Globe, cards, settings, list view |
+| Page | Topics, story list, globe, saved, settings |
 
 **Safety:** feed text is untrusted. It is shown as plain text, only `http` and `https` links are accepted, and changes are only accepted from the dashboard's own page. Requests to sources contain no personal details.
 
@@ -155,13 +149,13 @@ The user left these choices to the builder, so all of this section is **(my call
 
 - Test-first for the pipeline, scheduler and store, with a controllable clock.
 - Source modules are tested against saved sample responses, so tests need no internet. A separate command checks the live sources.
-- A browser test covers: open, enter a category, save, hide, refresh, and list view.
+- A browser test covers: open, choose a topic, save, hide, refresh, and use without 3D.
 - Targets on this PC: usable within 3 seconds, and about 30 frames a second or better on the globe. If missed, effects are reduced.
 
 ## 8. Build order
 
 1. News pipeline, sources and storage, with a plain list view
-2. Globe, cards, taste controls and settings
+2. Minimal redesign, then the globe
 3. Windows startup and shortcut
 
 The dashboard is usable after step 1.
