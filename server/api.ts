@@ -87,7 +87,7 @@ export function createApi(deps: ApiDeps): FastifyInstance {
     if (!hosts.has((req.headers.host ?? '').toLowerCase())) return fail(reply, 403, 'Forbidden host')
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       const origin = req.headers.origin
-      if (origin !== undefined ? !origins.has(origin) : req.headers['x-dashboard'] !== '1') {
+      if (req.headers['x-dashboard'] !== '1' || (origin !== undefined && !origins.has(origin))) {
         return fail(reply, 403, 'Forbidden request')
       }
     }
@@ -125,7 +125,10 @@ export function createApi(deps: ApiDeps): FastifyInstance {
       return reply.code(204).send()
     }
     const found: Story | undefined = rankedStories(input()).flat().find((s) => s.id === id || s.memberIds.includes(id)) ?? saved
-    if (!found) return fail(reply, 404, 'Not found')
+    if (!found) {
+      if (action === 'hide' && store.hiddenIds().has(id)) return reply.code(204).send()
+      return fail(reply, 404, 'Not found')
+    }
     store.recordAction(found, action as Action, now())
     return reply.code(204).send()
   })

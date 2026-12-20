@@ -23,7 +23,7 @@ export const CATEGORIES: CategoryConfig[] = [
     id: 'coding', name: 'Coding Tools & Agents', windowMs: WINDOW_MS,
     keywords: ['copilot', 'cursor ai', 'cursor ide', 'anysphere', 'coding agent', 'ai agent',
       'code generation', 'code review', 'vs code', 'developer tool', 'mcp', 'agentic', 'devops', 'compiler',
-      'github', 'open source', 'sdk', 'command line'],
+      'github copilot', 'github actions', 'open source', 'sdk', 'command line'],
   },
   {
     id: 'research', name: 'Research', windowMs: WINDOW_MS,

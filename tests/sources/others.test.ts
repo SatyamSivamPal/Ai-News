@@ -77,7 +77,7 @@ describe('github', () => {
     await github.fetch({ since: NOW - 7 * 86_400_000, now: NOW, http })
     const qs = urls.map((u) => new URL(u).searchParams)
     expect(qs.map((q) => q.get('q'))).toEqual([
-      'topic:llm created:>=2026-12-17 stars:>=5', 'topic:ai-agents created:>=2026-12-17 stars:>=5',
+      'topic:llm created:>=2026-12-17 stars:>=25', 'topic:ai-agents created:>=2026-12-17 stars:>=25',
     ])
     for (const q of qs) {
       expect(q.get('sort')).toBe('stars')

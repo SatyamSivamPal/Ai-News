@@ -12,7 +12,7 @@ export const github: Source = {
     const date = new Date(now - WINDOW_MS).toISOString().slice(0, 10)
     const seen = new Map<string, RawStory>()
     for (const topic of ['llm', 'ai-agents']) {
-      const q = encodeURIComponent(`topic:${topic} created:>=${date} stars:>=5`)
+      const q = encodeURIComponent(`topic:${topic} created:>=${date} stars:>=25`)
       const body = JSON.parse(await http(
         `https://api.github.com/search/repositories?q=${q}&sort=stars&order=desc&per_page=20`)) as { items?: Repo[] }
       for (const r of body.items ?? []) {

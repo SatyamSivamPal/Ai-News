@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FastifyInstance } from 'fastify'
 import { createApi } from '../server/api.ts'
+import { rewriteOrigin } from '../server/dev-proxy.ts'
 import type { Refresher, RefreshStatus } from '../server/refresh.ts'
 import { openStore } from '../server/store.ts'
 import type { Store } from '../server/store.ts'
@@ -107,6 +108,8 @@ describe('story actions', () => {
     expect((await send('POST', `/api/stories/${id}/unsave`)).statusCode).toBe(404)
     expect((await send('POST', `/api/stories/${id}/hide`)).statusCode).toBe(204)
     expect((await get('/api/news')).json().categories[0].stories).toEqual([])
+    expect((await send('POST', `/api/stories/${id}/hide`)).statusCode).toBe(204) // a double click is harmless
+    expect((await send('POST', `/api/stories/${id}/open`)).statusCode).toBe(404)
   })
 
   it('finds stories beyond the visible 8 per category', async () => {
@@ -211,9 +214,21 @@ describe('request checks', () => {
     expect(run).not.toHaveBeenCalled()
   })
 
-  it('accepts our own origins', async () => {
-    expect((await send('POST', '/api/refresh', undefined, { ...H, origin: 'http://127.0.0.1:4310' })).statusCode).toBe(202)
-    expect((await send('POST', '/api/refresh', undefined, { ...H, origin: 'http://localhost:4310' })).statusCode).toBe(202)
+  it('requires X-Dashboard even when the Origin is ours', async () => {
+    for (const origin of ['http://127.0.0.1:4310', 'http://localhost:4310']) {
+      expect((await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4310', origin })).statusCode).toBe(403)
+      expect((await send('POST', '/api/taste/reset', undefined, { host: '127.0.0.1:4310', origin })).statusCode).toBe(403)
+      expect((await send('POST', '/api/refresh', undefined, { ...H, origin })).statusCode).toBe(202)
+    }
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects other methods such as OPTIONS and DELETE without the header', async () => {
+    for (const method of ['OPTIONS', 'DELETE', 'PATCH'] as const) {
+      const res = await app.inject({ method, url: '/api/settings', headers: { host: '127.0.0.1:4310', origin: 'http://127.0.0.1:4310' } })
+      expect(res.statusCode).toBe(403)
+      expect(res.headers['access-control-allow-origin']).toBeUndefined()
+    }
   })
 
   it('uses the given port', async () => {
@@ -272,5 +287,18 @@ describe('static files', () => {
     expect(miss.statusCode).toBe(404)
     expect(miss.json()).toEqual({ error: expect.any(String) })
     expect((await get('/assets/%2e%2e/%2e%2e/package.json')).statusCode).not.toBe(200)
+  })
+})
+
+describe('dev proxy origin', () => {
+  it('rewrites only the Vite server\'s own origins', () => {
+    expect(rewriteOrigin('http://localhost:5173', 5173, 4310)).toBe('http://127.0.0.1:4310')
+    expect(rewriteOrigin('http://127.0.0.1:5173', 5173, 4310)).toBe('http://127.0.0.1:4310')
+  })
+  it('passes any other origin through so the API rejects it', () => {
+    for (const o of ['http://evil.example', 'http://localhost:5174', 'https://localhost:5173', 'null', 'http://localhost:5173.evil.example']) {
+      expect(rewriteOrigin(o, 5173, 4310)).toBe(o)
+    }
+    expect(rewriteOrigin(undefined, 5173, 4310)).toBeUndefined()
   })
 })

@@ -106,6 +106,16 @@ describe('classify examples', () => {
   })
 })
 
+describe('github keywords', () => {
+  it('does not place a story in coding only because it names GitHub', () => {
+    expect(cat(hn('Company confirms GitHub account breach'))).toBeNull()
+  })
+  it('still places GitHub developer products in coding', () => {
+    expect(cat(hn('GitHub Actions gets faster runners'))).toBe('coding')
+    expect(cat(hn('GitHub Copilot adds a new model picker'))).toBe('coding')
+  })
+})
+
 describe('classify scoring', () => {
   it('needs a title keyword from a general source', () => {
     expect(hn('Pleasant weather', 'a robot')).toBeNull()
@@ -129,8 +139,8 @@ describe('classify scoring', () => {
   it('breaks a tie in favour of the home category, then config order', () => {
     // models: 3 (bonus) + 0, systems: 3 (title keyword) -> tie, home wins
     expect(from('openai', 'Notes on database design')).toMatchObject({ category: 'models' })
-    // no home: tie between coding (github) and startups (acquisition) -> config order, coding
-    expect(cat(hn('GitHub acquisition deal'))).toBe('coding')
+    // no home: tie between coding (github actions) and startups (acquisition) -> config order, coding
+    expect(cat(hn('GitHub Actions acquisition deal'))).toBe('coding')
   })
   it('returns matched keywords of the chosen category, title first, without duplicates', () => {
     const r = hn('A robot and a humanoid', 'an exoskeleton, a robot, and a quadruped')
