@@ -42,6 +42,27 @@ CREATE TABLE IF NOT EXISTS taste (key TEXT PRIMARY KEY, score INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);`
 
+const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string')
+const SETTING_CHECKS: Record<keyof Settings, (v: unknown) => boolean> = {
+  favourites: isStrings,
+  blocked: isStrings,
+  disabledSources: isStrings,
+  reducedEffects: (v) => v === true || v === false || v === null,
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** Only JSON syntax errors are tolerated; they give null. */
+function parseJson(text: string): unknown {
+  try { return JSON.parse(text) } catch (err) { if (err instanceof SyntaxError) return null; throw err }
+}
+
+function isStory(v: unknown): v is Story {
+  return isRecord(v)
+    && ['id', 'title', 'url', 'sourceId', 'sourceName', 'category'].every((k) => typeof v[k] === 'string')
+    && typeof v.publishedAt === 'number' && isStrings(v.memberIds) && isStrings(v.keywords)
+}
+
 export function openStore(path: string): Store {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new DatabaseSync(path)
@@ -96,7 +117,14 @@ export function openStore(path: string): Store {
 
   function settings(): Settings {
     const row = getSettings.get() as { json: string } | undefined
-    return structuredClone({ ...DEFAULT_SETTINGS, ...(row ? JSON.parse(row.json) : {}) })
+    const stored = row ? parseJson(row.json) : null
+    const out = structuredClone(DEFAULT_SETTINGS)
+    if (isRecord(stored)) {
+      for (const key of Object.keys(SETTING_CHECKS) as (keyof Settings)[]) {
+        if (SETTING_CHECKS[key](stored[key])) (out as unknown as Record<string, unknown>)[key] = structuredClone(stored[key])
+      }
+    }
+    return out
   }
 
   return {
@@ -148,7 +176,7 @@ export function openStore(path: string): Store {
     },
     saved() {
       const rows = db.prepare('SELECT story FROM saved ORDER BY saved_at DESC, seq DESC').all() as { story: string }[]
-      return rows.map((r) => JSON.parse(r.story) as Story)
+      return rows.map((r) => parseJson(r.story)).filter(isStory)
     },
     hiddenIds() {
       return new Set((db.prepare('SELECT id FROM hidden').all() as { id: string }[]).map((r) => r.id))
@@ -166,8 +194,9 @@ export function openStore(path: string): Store {
     settings,
     updateSettings(patch) {
       const merged = settings()
-      for (const [key, value] of Object.entries(patch)) {
-        if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = value
+      for (const key of Object.keys(SETTING_CHECKS) as (keyof Settings)[]) {
+        const value = Object.hasOwn(patch, key) ? patch[key] : undefined
+        if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = structuredClone(value)
       }
       putSettings.run(JSON.stringify(merged))
       return settings()

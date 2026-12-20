@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 import { tmpdir } from 'node:os'
@@ -299,5 +300,92 @@ describe('files', () => {
     const raw2 = new DatabaseSync(file)
     expect(raw2.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: 99 })
     raw2.close()
+  })
+})
+
+describe('damaged data', () => {
+  function damaged(sql: (db: DatabaseSync) => void, setup?: (s: Store) => void) {
+    const file = join(tmpDir(), 'news.db')
+    const s = openStore(file)
+    setup?.(s)
+    s.close()
+    const db = new DatabaseSync(file)
+    sql(db)
+    db.close()
+    const again = openStore(file)
+    opened.push(again)
+    return again
+  }
+  const setRow = (json: string) => (db: DatabaseSync) =>
+    db.prepare('INSERT OR REPLACE INTO settings (id, json) VALUES (1, ?)').run(json)
+
+  it('uses default settings for unparsable or non-object rows', () => {
+    for (const json of ['{nope', 'null', '"x"', '[1]', '5']) {
+      const s = damaged(setRow(json))
+      expect(s.settings(), json).toEqual(DEFAULT_SETTINGS)
+    }
+  })
+
+  it('keeps good settings values and defaults bad ones', () => {
+    const s = damaged(setRow(JSON.stringify({ blocked: 'x', favourites: ['a', 1], disabledSources: ['hn'], reducedEffects: 'yes', extra: 1 })))
+    expect(s.settings()).toEqual({ ...DEFAULT_SETTINGS, disabledSources: ['hn'] })
+    const t = damaged(setRow(JSON.stringify({ blocked: ['z'], reducedEffects: false })))
+    expect(t.settings()).toEqual({ ...DEFAULT_SETTINGS, blocked: ['z'], reducedEffects: false })
+  })
+
+  it('updateSettings stores only known keys and replaces a damaged row', () => {
+    const s = damaged(setRow('{nope'))
+    const patch = JSON.parse('{"blocked":["k"],"__proto__":{"x":1},"evil":true}')
+    const out = s.updateSettings(patch)
+    expect(out).toEqual({ ...DEFAULT_SETTINGS, blocked: ['k'] })
+    expect(Object.keys(out).sort()).toEqual(Object.keys(DEFAULT_SETTINGS).sort())
+    expect(s.settings()).toEqual(out)
+  })
+
+  it('saved() skips damaged rows without deleting them', () => {
+    const good = story('https://a.com/good')
+    const s = damaged((db) => {
+      const ins = db.prepare('INSERT INTO saved (id, saved_at, story) VALUES (?, ?, ?)')
+      ins.run('bad1', NOW + 1, '{nope')
+      ins.run('bad2', NOW + 2, JSON.stringify({ ...good, id: 'bad2', title: 5 }))
+      ins.run('bad3', NOW + 3, JSON.stringify({ ...good, id: 'bad3', memberIds: 'x' }))
+      ins.run('bad4', NOW + 4, 'null')
+      ins.run('bad5', NOW + 5, JSON.stringify({ ...good, id: 'bad5', keywords: [1] }))
+      const { url: _u, ...noUrl } = good
+      ins.run('bad6', NOW + 6, JSON.stringify({ ...noUrl, id: 'bad6' }))
+    }, (st) => { st.recordAction(good, 'save', NOW) })
+    expect(s.saved()).toEqual([good])
+    s.close()
+  })
+
+  it('keeps damaged saved rows in the file', () => {
+    const file = join(tmpDir(), 'news.db')
+    openStore(file).close()
+    const db = new DatabaseSync(file)
+    db.prepare('INSERT INTO saved (id, saved_at, story) VALUES (?, ?, ?)').run('bad', NOW, '{nope')
+    db.close()
+    const s = openStore(file)
+    expect(s.saved()).toEqual([])
+    s.close()
+    const check = new DatabaseSync(file)
+    expect(check.prepare('SELECT COUNT(*) AS n FROM saved').get()).toMatchObject({ n: 1 })
+    check.close()
+  })
+
+  it('does not hide real database errors', () => {
+    const s = mem()
+    s.close()
+    expect(() => s.saved()).toThrow()
+    expect(() => s.settings()).toThrow()
+  })
+})
+
+describe('startup', () => {
+  it('opens and closes a store with no warnings on stderr', () => {
+    const r = spawnSync(process.execPath, ['-e',
+      "import('./server/store.ts').then((m) => { m.openStore(':memory:').close() })"],
+    { encoding: 'utf8', timeout: 15000 })
+    expect(r.stderr).toBe('')
+    expect(r.status).toBe(0)
   })
 })
