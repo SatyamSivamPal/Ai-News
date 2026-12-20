@@ -27,8 +27,8 @@ const windowById = new Map(CATEGORIES.map((c) => [c.id, c.windowMs]))
 const byScore = (a: Story, b: Story) =>
   b.score - a.score || b.publishedAt - a.publishedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
-/** Builds the whole news view from raw stored stories. Pure: the same input always gives the same output. */
-export function buildNews({ stories, hiddenIds, taste, settings, now }: NewsInput): NewsView {
+/** Every story that could be shown, ranked within its category (best first), before the per-category cut. */
+export function rankedStories({ stories, hiddenIds, taste, settings, now }: NewsInput): Story[][] {
   const disabled = new Set(settings.disabledSources)
 
   // Clean text first, so grouping, blocking and classifying see what the user sees.
@@ -83,7 +83,13 @@ export function buildNews({ stories, hiddenIds, taste, settings, now }: NewsInpu
     perCategory.get(found.category)!.push({ ...parts, score })
   }
 
-  const sorted = CATEGORIES.map((c) => perCategory.get(c.id)!.sort(byScore))
+  return CATEGORIES.map((c) => perCategory.get(c.id)!.sort(byScore))
+}
+
+/** Builds the whole news view from raw stored stories. Pure: the same input always gives the same output. */
+export function buildNews(input: NewsInput): NewsView {
+  const { now } = input
+  const sorted = rankedStories(input)
   const categories = CATEGORIES.map((c, i) => ({
     id: c.id, name: c.name, total: sorted[i]!.length, stories: sorted[i]!.slice(0, PER_CATEGORY),
   }))
