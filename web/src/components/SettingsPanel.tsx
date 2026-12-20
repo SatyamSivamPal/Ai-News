@@ -35,10 +35,10 @@ export function SettingsPanel({ view, change, resetTaste, failedIds, onClose }: 
       onClick={(e) => { if (e.target === dialog.current) dialog.current.close() }}
     >
       <div className="settings-body">
-        <header>
+        <div className="title">
           <h2 id="settings-title">Settings</h2>
-          <button type="button" className="button" aria-label="Close settings" onClick={() => dialog.current?.close()}>Close</button>
-        </header>
+          <button type="button" aria-label="Close settings" onClick={() => dialog.current?.close()}>Close</button>
+        </div>
         <p role="status" className="problem">{problem}</p>
         {view
           ? <Sections view={view} save={save} change={change} failedIds={failedIds} />
@@ -71,7 +71,7 @@ function Sections({ view: { settings, sources }, save, change, failedIds }: Sect
       <EditableList title="Blocked words" help="Stories with these words never appear." addLabel="Add a blocked word" {...list('blocked')} />
       <fieldset className="setting">
         <legend>Reduced effects</legend>
-        <p>Turns off glow and movement.</p>
+        <p>Turns off movement on the page.</p>
         <div className="choices">
           {EFFECTS.map(([label, value]) => (
             <label key={label}>

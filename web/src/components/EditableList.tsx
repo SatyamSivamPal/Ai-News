@@ -49,7 +49,7 @@ export function EditableList({ title, help, addLabel, items, onAdd, onRemove }: 
           id={`${id}-input`} ref={input} value={text} onChange={(e) => setText(e.target.value)} autoComplete="off"
           aria-invalid={problem !== null} aria-describedby={`${id}-problem`}
         />
-        <button type="submit" className="button">Add</button>
+        <button type="submit">Add</button>
       </form>
       <p id={`${id}-problem`} role="status" className="problem">{problem}</p>
     </section>

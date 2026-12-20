@@ -176,7 +176,7 @@ export function useNews(listInUse: () => boolean) {
   const news = shown && latest ? withoutHidden({ ...latest, categories: shown.categories, top: shown.top }, hidden) : null
 
   return {
-    news, error, refresh, act, reload, showLatest, message,
+    news, latest, error, refresh, act, reload, showLatest, message,
     dismissMessage: useCallback(() => setMessage(null), []),
     saved: visibleSaved(saved, saveChanges),
     isSaved: (story: Story) => isSaved(story, saved, saveChanges),
@@ -190,11 +190,15 @@ export interface SettingsView {
 
 type SettingsPatch = (current: Settings) => Partial<Settings>
 
-/** Loads and changes settings. Changes return null, or the reason they were refused. */
-export function useSettings(onChanged: () => void) {
+/**
+ * Loads and changes settings. Changes return null, or the reason they were refused.
+ * `latestNews` is the newest loaded news: when it changes the server works, so settings that never arrived are asked for again.
+ */
+export function useSettings(onChanged: () => void, latestNews: News | null) {
   const [confirmed, setConfirmed] = useState<SettingsView | null>(null)
   const [pending, setPending] = useState<SettingsPatch[]>([])
   const confirmedRef = useRef<SettingsView | null>(null)
+  const missing = useRef(false) // the last load failed and there are no settings yet
   const queue = useRef<Promise<unknown>>(Promise.resolve())
 
   const update = useCallback((next: SettingsView) => {
@@ -203,10 +207,14 @@ export function useSettings(onChanged: () => void) {
   }, [])
 
   const load = useCallback(() => {
-    getJson<SettingsView>('/api/settings').then(update, () => {}) // the news request reports a stopped server
+    missing.current = false
+    getJson<SettingsView>('/api/settings').then(update, () => { // the news request reports a stopped server
+      missing.current = confirmedRef.current === null
+    })
   }, [update])
 
   useEffect(load, [load])
+  useEffect(() => { if (latestNews && missing.current) load() }, [latestNews, load])
 
   /** Saves a change. Switches show it at once; text entries appear when the server has accepted them. */
   const change = useCallback((patch: SettingsPatch, showAtOnce = false): Promise<string | null> => {

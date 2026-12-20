@@ -12,7 +12,6 @@ export function EmptyState({ state, error }: { state: PageState; error: string |
   const [title, help] = TEXT[state]
   return (
     <div className="empty" role="status">
-      <div className="empty-trace" aria-hidden="true" data-refreshing={state === 'collecting'} />
       <h2>{state === 'offline' && error ? error : title}</h2>
       <p>{help}</p>
     </div>

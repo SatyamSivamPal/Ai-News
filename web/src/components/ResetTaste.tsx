@@ -29,12 +29,12 @@ export function ResetTaste({ onReset }: { onReset: () => Promise<string | null> 
         ? (
           <div className="confirm">
             <p>Forget everything learned so far?</p>
-            <button type="button" className="button button-strong" onClick={() => void confirm()}>Yes, reset taste</button>
-            <button type="button" className="button" ref={keep} onClick={() => { setResult(''); setStep('finished') }}>Keep it</button>
+            <button type="button" onClick={() => void confirm()}>Yes, reset taste</button>
+            <button type="button" ref={keep} onClick={() => { setResult(''); setStep('finished') }}>Keep it</button>
           </div>
         )
-        : <button type="button" className="button" ref={reset} onClick={() => setStep('asking')}>Reset taste</button>}
-      <p role="status" className="result">{step === 'finished' && result}</p>
+        : <button type="button" ref={reset} onClick={() => setStep('asking')}>Reset taste</button>}
+      <p role="status">{step === 'finished' && result}</p>
     </section>
   )
 }

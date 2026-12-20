@@ -1,4 +1,4 @@
-import type { Story } from '../../shared/types.ts'
+import type { CategoryId, Story } from '../../shared/types.ts'
 import type { News, NewsView, SaveChange } from './types.ts'
 
 const MINUTE = 60_000
@@ -7,6 +7,18 @@ const DAY = 24 * HOUR
 const POLL_MS = 60_000
 const REFRESHING_POLL_MS = 2000
 const NAMES_SHOWN = 6
+
+export type TopicId = 'top' | CategoryId
+
+const CATEGORY_IDS: Record<CategoryId, true> = {
+  models: true, coding: true, research: true, robotics: true, hardware: true, startups: true, systems: true,
+}
+
+/** The topic named by the page address. Anything unknown gives Top stories. */
+export function topicFromHash(hash: string): TopicId {
+  const id = hash.slice(1)
+  return Object.hasOwn(CATEGORY_IDS, id) ? (id as CategoryId) : 'top'
+}
 
 export function ageText(at: number, now: number): string {
   const age = now - at
@@ -18,14 +30,6 @@ export function ageText(at: number, now: number): string {
 
 export const updatedText = (lastRefreshAt: number | null, now: number): string =>
   lastRefreshAt === null ? 'Not updated yet' : `Updated ${ageText(lastRefreshAt, now)}`
-
-/** How many days a category reaches back. Unknown categories (possible in old saves) get the usual 2 days. */
-export const windowDays = (category: string): number => (category === 'systems' ? 7 : 2)
-
-/** 1 for a story published now, falling to 0 at the end of its category's window. */
-export function freshness(publishedAt: number, category: string, now: number): number {
-  return Math.max(0, Math.min(1, 1 - (now - publishedAt) / (windowDays(category) * DAY)))
-}
 
 export const countText = (shown: number, total: number): string => (total > shown ? `${shown} of ${total}` : String(shown))
 

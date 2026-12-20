@@ -1,6 +1,6 @@
-import type { CSSProperties, MouseEvent } from 'react'
+import type { MouseEvent } from 'react'
 import type { Story } from '../../../shared/types.ts'
-import { ageText, articleUrl, freshness } from '../logic.ts'
+import { ageText, articleUrl } from '../logic.ts'
 import type { StoryAction } from '../types.ts'
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
   inSavedView?: boolean
 }
 
-/** Moves focus to a neighbour before a card disappears, so keyboard users keep their place. */
+/** Moves focus to a neighbour before a story disappears, so keyboard users keep their place. */
 function focusNeighbour(button: HTMLElement) {
   const item = button.closest('li')
   const neighbour = item?.nextElementSibling ?? item?.previousElementSibling
@@ -20,7 +20,7 @@ function focusNeighbour(button: HTMLElement) {
   target?.focus({ preventScroll: true })
 }
 
-export function StoryCard({ story, now, saved, onAction, inSavedView = false }: Props) {
+export function StoryItem({ story, now, saved, onAction, inSavedView = false }: Props) {
   const { title, description, otherSources } = story
   const recordOpen = () => onAction(story, 'open')
   const removeWith = (action: StoryAction) => (e: MouseEvent<HTMLButtonElement>) => {
@@ -28,7 +28,7 @@ export function StoryCard({ story, now, saved, onAction, inSavedView = false }: 
     onAction(story, action)
   }
   return (
-    <article className="story" style={{ '--fresh': freshness(story.publishedAt, story.category, now) } as CSSProperties}>
+    <article className="story">
       <h3>
         <a
           href={articleUrl(story.url)} target="_blank" rel="noopener noreferrer"
@@ -38,23 +38,22 @@ export function StoryCard({ story, now, saved, onAction, inSavedView = false }: 
         </a>
       </h3>
       {description && <p className="story-text">{description}</p>}
-      <div className="story-foot">
-        <p className="story-source">
-          <span>{story.sourceName}</span>{' '}
-          <time dateTime={new Date(story.publishedAt).toISOString()}>{ageText(story.publishedAt, now)}</time>
-          {otherSources > 0 && <>{' '}<span>+{otherSources} {otherSources === 1 ? 'source' : 'sources'}</span></>}
-        </p>
+      <p className="story-source">
+        {story.sourceName}, <time dateTime={new Date(story.publishedAt).toISOString()}>{ageText(story.publishedAt, now)}</time>
+        {otherSources > 0 && `, +${otherSources} ${otherSources === 1 ? 'source' : 'sources'}`}
+      </p>
+      <div className="story-actions">
         {inSavedView
-          ? <button type="button" className="story-button" aria-label={`Remove: ${title}`} onClick={removeWith('unsave')}>Remove</button>
+          ? <button type="button" aria-label={`Remove: ${title}`} onClick={removeWith('unsave')}>Remove</button>
           : (
             <>
               <button
-                type="button" className="story-button" aria-pressed={saved} aria-label={`${saved ? 'Saved' : 'Save'}: ${title}`}
+                type="button" aria-pressed={saved} aria-label={`${saved ? 'Saved' : 'Save'}: ${title}`}
                 onClick={() => onAction(story, saved ? 'unsave' : 'save')}
               >
                 {saved ? 'Saved' : 'Save'}
               </button>
-              <button type="button" className="story-button" aria-label={`Hide: ${title}`} onClick={removeWith('hide')}>Hide</button>
+              <button type="button" aria-label={`Hide: ${title}`} onClick={removeWith('hide')}>Hide</button>
             </>
           )}
       </div>

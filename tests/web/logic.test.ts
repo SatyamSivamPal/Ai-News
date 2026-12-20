@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { CategoryId, Story } from '../../shared/types.ts'
+import { CATEGORIES } from '../../server/config.ts'
+import type { Story } from '../../shared/types.ts'
 import {
-  ageText, articleUrl, countText, freshness, isSaved, mayApply, pageState, pollDelay, savedIdsFor, unavailableText,
+  ageText, articleUrl, countText, isSaved, mayApply, pageState, pollDelay, savedIdsFor, topicFromHash, unavailableText,
   updatedText, visibleSaved, withoutHidden,
 } from '../../web/src/logic.ts'
 import type { News } from '../../web/src/types.ts'
@@ -30,13 +31,13 @@ describe('ages', () => {
     expect(updatedText(NOW - 12 * MIN, NOW)).toBe('Updated 12 min ago')
     expect(updatedText(null, NOW)).toBe('Not updated yet')
   })
+})
 
-  it('fades from 1 to 0 over the category window, and copes with an unknown category', () => {
-    expect(freshness(NOW + 5, 'models', NOW)).toBe(1)
-    expect(freshness(NOW - DAY, 'models', NOW)).toBe(0.5)
-    expect(freshness(NOW - 3.5 * DAY, 'systems', NOW)).toBe(0.5)
-    expect(freshness(NOW - 9 * DAY, 'systems', NOW)).toBe(0)
-    expect(freshness(NOW - DAY, 'gone' as CategoryId, NOW)).toBe(0.5)
+describe('topic in the address', () => {
+  it.each(CATEGORIES.map((c) => c.id))('knows %s', (id) => expect(topicFromHash(`#${id}`)).toBe(id))
+
+  it.each(['', '#', '#top', '#nonsense', '#Robotics', '#constructor', '#%'])('opens Top stories for "%s"', (hash) => {
+    expect(topicFromHash(hash)).toBe('top')
   })
 })
 
