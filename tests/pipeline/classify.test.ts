@@ -242,6 +242,20 @@ describe('specific keywords instead of vague single words', () => {
   })
 })
 
+describe('general system design phrases', () => {
+  it.each([
+    'How Flink commits offsets', 'A fast blob storage layer', 'Self-hosted durable objects',
+    'Kafka connector offsets explained', 'Stream processing at the edge', 'Notes on SQLite internals',
+    'Object storage pricing deep dive', 'A distributed storage engine',
+  ])('places "%s" in systems', (title) => {
+    expect(cat(hn(title))).toBe('systems')
+  })
+  it.each(['Managing distributed teams', 'Reading Kafka in Prague', 'Scaling your morning routine'])(
+    'still does not categorise "%s"', (title) => {
+      expect(hn(title)).toBeNull()
+    })
+})
+
 describe('config keywords', () => {
   it('has no duplicate keyword within a category', () => {
     for (const c of CATEGORIES) expect(new Set(c.keywords).size, c.id).toBe(c.keywords.length)
