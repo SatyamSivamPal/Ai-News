@@ -83,6 +83,48 @@ describe('buildNews', () => {
     expect(r.top).toEqual([])
   })
 
+  it('keeps a hidden story hidden after its source is disabled', () => {
+    const a = story({ sourceId: 'openai', title: 'Big model released today', url: 'https://e.com/a', publishedAt: NOW - 2 * HOUR })
+    const copy = story({ sourceId: 'anthropic', title: 'Big model released today', url: 'https://e.com/copy', publishedAt: NOW - 1 * HOUR })
+    const r = run([a, copy], { hiddenIds: [a.id], settings: { disabledSources: ['openai'] } })
+    expect(r.categories.flatMap((c) => c.stories)).toEqual([])
+  })
+
+  it('keeps a hidden story from an unknown source hidden', () => {
+    const a = story({ sourceId: 'gone', title: 'Big model released today', url: 'https://e.com/a', publishedAt: NOW - 2 * HOUR })
+    const copy = story({ sourceId: 'anthropic', title: 'Big model released today', url: 'https://e.com/copy', publishedAt: NOW - 1 * HOUR })
+    expect(run([a, copy], { hiddenIds: [a.id] }).categories.flatMap((c) => c.stories)).toEqual([])
+  })
+
+  it('keeps a hidden story hidden when it is now 8 days old and a copy joins by link', () => {
+    const a = story({ sourceId: 'openai', url: 'https://e.com/same', publishedAt: NOW - 8 * 24 * HOUR })
+    const copy = story({ sourceId: 'anthropic', title: 'Totally different words here', url: 'https://www.e.com/same/', publishedAt: NOW - 1 * HOUR })
+    expect(run([a, copy], { hiddenIds: [a.id] }).categories.flatMap((c) => c.stories)).toEqual([])
+    expect(run([a, copy]).categories.flatMap((c) => c.stories)).toHaveLength(1)
+  })
+
+  it('keeps a hidden story with an empty cleaned title hidden when a copy joins by link', () => {
+    const a = story({ title: '<b> </b>', url: 'https://e.com/same', publishedAt: NOW - 2 * HOUR })
+    const copy = story({ sourceId: 'anthropic', url: 'https://e.com/same', publishedAt: NOW - 1 * HOUR })
+    expect(run([a, copy], { hiddenIds: [a.id] }).categories.flatMap((c) => c.stories)).toEqual([])
+  })
+
+  it('does not count a disabled, not hidden story in memberIds or otherSources', () => {
+    const a = story({ sourceId: 'openai', title: 'Big model released today', url: 'https://e.com/a', publishedAt: NOW - 3 * HOUR })
+    const b = story({ sourceId: 'anthropic', title: 'Big model released today', url: 'https://e.com/b', publishedAt: NOW - 2 * HOUR })
+    const [s] = cat(run([a, b], { settings: { disabledSources: ['anthropic'] } }), 'models').stories
+    expect(s!.memberIds).toEqual([a.id])
+    expect(s!.otherSources).toBe(0)
+  })
+
+  it('takes top from all eligible stories, not only the 8 shown', () => {
+    const old = Array.from({ length: 8 }, () => story({ sourceId: 'infoq', publishedAt: NOW - 3 * 24 * HOUR, popularity: 100000 }))
+    const fresh = story({ sourceId: 'infoq', publishedAt: NOW - 40 * HOUR })
+    const r = run([...old, fresh], { taste: { 'category:systems': 20 } })
+    expect(cat(r, 'systems').stories.map((s) => s.id)).not.toContain(fresh.id)
+    expect(r.top.map((s) => s.id)).toEqual([fresh.id])
+  })
+
   it('merges copies into one story with members and otherSources', () => {
     const a = story({ sourceId: 'openai', title: 'Big model released today', publishedAt: NOW - 5 * HOUR })
     const b = story({ sourceId: 'anthropic', title: 'Big model released today', publishedAt: NOW - 2 * HOUR })
@@ -182,7 +224,7 @@ describe('buildNews', () => {
     expect(JSON.stringify([stories, [...hiddenIds], taste, settings])).toBe(snapshot)
   })
 
-  it('handles 5,000 stories over 7 days in under 1500 ms', () => {
+  it('handles 5,000 stories spread over 14 days in under 1500 ms', () => {
     const sources = ['hackernews', 'ars', 'openai', 'github', 'nvidia', 'arxiv-ai', 'infoq', 'techcrunch-venture', 'robot-report']
     const topics = ['gpt', 'robot', 'nvidia', 'compiler', 'database', 'funding', 'dataset', 'latency', 'humanoid', 'sdk']
     // Headlines draw on a large vocabulary, as real ones do.
@@ -190,7 +232,7 @@ describe('buildNews', () => {
     const stories: StoredStory[] = Array.from({ length: 5000 }, (_, i) => ({
       id: `p${i}`, sourceId: sources[i % sources.length]!,
       title: `${topics[i % 10]} ${w(i)} ${w(i + 1)} ${w(i + 2)} ${w(i + 3)} ${w(i + 4)} ${i}`,
-      url: `https://e.com/p/${i}`, publishedAt: NOW - ((i * 7919) % MAX_WINDOW_MS),
+      url: `https://e.com/p/${i}`, publishedAt: NOW - ((i * 7919) % (2 * MAX_WINDOW_MS)),
       description: `<p>Details about ${topics[(i * 7) % 10]} and more text ${w(i + 5)} ${w(i + 6)}.</p>`, popularity: i % 300,
     }))
     const start = performance.now()

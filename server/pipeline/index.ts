@@ -34,11 +34,14 @@ export function buildNews({ stories, hiddenIds, taste, settings, now }: NewsInpu
   // Clean text first, so grouping, blocking and classifying see what the user sees.
   const cleaned: StoredStory[] = []
   for (const raw of stories) {
-    if (!sourceById.has(raw.sourceId) || disabled.has(raw.sourceId)) continue
+    // A hidden story always takes part in grouping, so a later copy of it cannot resurface the group.
+    const hidden = hiddenIds.has(raw.id)
     const publishedAt = Math.min(raw.publishedAt, now)
-    if (now - publishedAt > MAX_WINDOW_MS) continue
     const title = titleText(raw.title)
-    if (!title) continue
+    if (!hidden) {
+      if (!sourceById.has(raw.sourceId) || disabled.has(raw.sourceId)) continue
+      if (now - publishedAt > MAX_WINDOW_MS || !title) continue
+    }
     const { description: rawDescription, ...rest } = raw
     const description = plainText(rawDescription)
     cleaned.push({ ...rest, title, publishedAt, ...(description ? { description } : {}) })
@@ -80,12 +83,12 @@ export function buildNews({ stories, hiddenIds, taste, settings, now }: NewsInpu
     perCategory.get(found.category)!.push({ ...parts, score })
   }
 
-  const categories = CATEGORIES.map((c) => {
-    const all = perCategory.get(c.id)!.sort(byScore)
-    return { id: c.id, name: c.name, total: all.length, stories: all.slice(0, PER_CATEGORY) }
-  })
-  const top = categories
-    .flatMap((c) => c.stories)
+  const sorted = CATEGORIES.map((c) => perCategory.get(c.id)!.sort(byScore))
+  const categories = CATEGORIES.map((c, i) => ({
+    id: c.id, name: c.name, total: sorted[i]!.length, stories: sorted[i]!.slice(0, PER_CATEGORY),
+  }))
+  const top = sorted
+    .flat()
     .filter((s) => now - s.publishedAt <= WINDOW_MS)
     .sort(byScore)
     .slice(0, TOP_COUNT)
