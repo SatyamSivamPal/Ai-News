@@ -192,6 +192,15 @@ describe('run', () => {
     expect(make([]).status().failedSources).toEqual([])
   })
 
+  it('logs one line when a run rejects', async () => {
+    const log = vi.fn()
+    const broken = { ...store, upsertStories: () => { throw new Error('disk\nfull') } } as Store
+    const r = createRefresher({ sources: [okSource('a'), okSource('b')], store: broken, http, now, log })
+    await expect(r.run()).rejects.toThrow()
+    expect(log).toHaveBeenCalledTimes(1)
+    expect(log).toHaveBeenCalledWith('refresh failed: disk full')
+  })
+
   it('rejects on a storage error and stops refreshing', async () => {
     const broken = { ...store, upsertStories: () => { throw new Error('disk full') } } as Store
     const r = createRefresher({ sources: [okSource('a')], store: broken, http, now, log: silent })
@@ -275,26 +284,49 @@ describe('scheduler', () => {
   })
 
   it('does not retry a failed manual run until 10 minutes later', async () => {
-    const inner = make([failSource('a')])
+    let failing = false
+    const flaky: Source = { id: 'a', fetch: async () => { if (failing) throw new Error('x'); return [] } }
+    const inner = make([flaky])
     const run = vi.fn(() => inner.run())
-    await inner.run() // manual run fails before the scheduler starts
     stop = startScheduler({ run, status: () => inner.status() }, now)
-    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
-    expect(run).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(MINUTE)
+    await vi.advanceTimersByTimeAsync(0)
     expect(run).toHaveBeenCalledTimes(1)
+    failing = true
+    await inner.run() // manual run fails
+    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
+    expect(run).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(run).toHaveBeenCalledTimes(2)
   })
 
   it('treats a manual run rejecting with a storage error the same way', async () => {
-    const broken = { ...store, upsertStories: () => { throw new Error('disk full') } } as Store
-    const inner = createRefresher({ sources: [okSource('a')], store: broken, http, now, log: silent })
+    let broken = false
+    const flaky = { ...store, upsertStories: (s: RawStory[]) => { if (broken) throw new Error('disk full'); store.upsertStories(s) } } as Store
+    const inner = createRefresher({ sources: [okSource('a')], store: flaky, http, now, log: silent })
     const run = vi.fn(() => inner.run())
-    await expect(inner.run()).rejects.toThrow('disk full')
     stop = startScheduler({ run, status: () => inner.status() }, now)
-    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
-    expect(run).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(MINUTE)
+    await vi.advanceTimersByTimeAsync(0)
     expect(run).toHaveBeenCalledTimes(1)
+    broken = true
+    await expect(inner.run()).rejects.toThrow('disk full')
+    await vi.advanceTimersByTimeAsync(RETRY_MS - MINUTE)
+    expect(run).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(MINUTE)
+    expect(run).toHaveBeenCalledTimes(2)
+  })
+
+  it('always refreshes at start, even right after a recent refresh, then waits 3 hours', async () => {
+    await make([okSource('a')]).run()
+    vi.setSystemTime(START + 10 * MINUTE) // restart 10 minutes later
+    const inner = make([okSource('a')])
+    const run = vi.fn(() => inner.run())
+    stop = startScheduler({ run, status: () => inner.status() }, now)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(run).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(REFRESH_MS - 2 * MINUTE)
+    expect(run).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(2 * MINUTE)
+    expect(run).toHaveBeenCalledTimes(2)
   })
 
   it('retries every 10 minutes, not every minute, when the clock was set back and sources keep failing', async () => {

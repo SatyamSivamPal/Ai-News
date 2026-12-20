@@ -111,6 +111,7 @@ export function createRefresher(deps: RefresherDeps): Refresher {
       if (current) return current
       const p = refresh().catch((err: unknown) => {
         lastFailedAt = now()
+        log(`refresh failed: ${shortMessage(err)}`)
         throw err
       }).finally(() => { current = null })
       current = p
@@ -122,7 +123,7 @@ export function createRefresher(deps: RefresherDeps): Refresher {
   }
 }
 
-/** Checks every minute whether a refresh is due, using only the refresher's status. */
+/** Refreshes at start, then checks every minute whether a refresh is due, using only the refresher's status. */
 export function startScheduler(refresher: Refresher, now: () => number): () => void {
   let busy = false
 
@@ -132,11 +133,11 @@ export function startScheduler(refresher: Refresher, now: () => number): () => v
     return lastRefreshAt === null || t < lastRefreshAt || t - lastRefreshAt >= REFRESH_MS
   }
 
-  async function tick(): Promise<void> {
+  async function tick(force: boolean): Promise<void> {
     if (busy) return
     busy = true
     try {
-      if (due(now())) await refresher.run()
+      if (force || due(now())) await refresher.run()
     } catch {
       // run() records its own failure in status(); the next due check decides when to retry
     } finally {
@@ -144,7 +145,7 @@ export function startScheduler(refresher: Refresher, now: () => number): () => v
     }
   }
 
-  void tick()
-  const timer = setInterval(() => void tick(), CHECK_MS)
+  void tick(true) // startup always refreshes
+  const timer = setInterval(() => void tick(false), CHECK_MS)
   return () => clearInterval(timer)
 }
