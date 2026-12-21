@@ -15,7 +15,7 @@ const PROBE_PAUSE_MS = 200
 const root = resolve(import.meta.dirname, '..')
 
 /** <project root>/data unless DASHBOARD_DATA_DIR says otherwise. */
-/** The port: 4310, or DASHBOARD_PORT when it is a valid port of 1024 or more (used by tests). */
+/** The port: 4870, or DASHBOARD_PORT when it is a valid port of 1024 or more (used by tests). */
 export function portFrom(env: Record<string, string | undefined>): number {
   const port = Number(env.DASHBOARD_PORT)
   return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : DEFAULT_PORT

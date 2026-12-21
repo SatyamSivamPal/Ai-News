@@ -4,7 +4,7 @@
 
 **Goal:** A local, futuristic 3D dashboard showing the latest AI and tech news ranked by the user's taste, in seven categories: the last 48 hours, or 7 days for DSA & System Design.
 
-**Architecture:** One Node process fetches sources, stores raw stories in SQLite and serves an API and a React page on `127.0.0.1:4310`. The pipeline is a pure function run when the page asks for news, so taste changes apply at once.
+**Architecture:** One Node process fetches sources, stores raw stories in SQLite and serves an API and a React page on `127.0.0.1:4870`. The pipeline is a pure function run when the page asks for news, so taste changes apply at once.
 
 **Tech Stack:** Node 26 (runs `.ts` directly, built-in `node:sqlite`), TypeScript 7, Fastify 5, fast-xml-parser 5, React 19, Vite 8, Three.js with React Three Fiber 9 and drei 10, Vitest 5, Playwright 1.66 using installed Edge (`channel: 'msedge'`).
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Server listens on `127.0.0.1` only, port `4310`.
+- Server listens on `127.0.0.1` only, port `4870`.
 - Only stories published in the last 48 hours appear, except category `systems`, which shows the last 7 days. Saved stories are exempt.
 - At most 8 stories per category. Raw stories older than 14 days are deleted; saves and hides are kept.
 - Refresh on startup, then every 3 hours. One refresh at a time.
@@ -326,10 +326,10 @@ function startScheduler(refresher: Refresher, now: () => number): () => void   /
 
 - [ ] **Step 1:** Write failing tests with `app.inject`:
   - Each route above works, including 404 for an unknown story.
-  - A request whose `Host` is not `127.0.0.1:4310` or `localhost:4310` gets 403.
+  - A request whose `Host` is not `127.0.0.1:4870` or `localhost:4870` gets 403.
   - A change without the header `X-Dashboard: 1`, or with a foreign `Origin`, gets 403.
   - Invalid settings get 400, including a blocked keyword that is blank or over 60 characters.
-- [ ] **Step 2:** Implement. `main.ts` opens `data/news.db`, starts the scheduler and serves `dist/`. If the port is taken, it prints `Dashboard is already running at http://127.0.0.1:4310` and exits with code 0.
+- [ ] **Step 2:** Implement. `main.ts` opens `data/news.db`, starts the scheduler and serves `dist/`. If the port is taken, it prints `Dashboard is already running at http://127.0.0.1:4870` and exits with code 0.
 - [ ] **Step 3:** Run tests, then `npm start`. Expected: `/api/news` returns real stories within a minute. Read through them and correct obviously wrong keywords, adding a test for each correction.
 - [ ] **Step 4:** Commit: `serve news over a local API`
 
@@ -405,7 +405,7 @@ function chooseEffects(i: { setting: boolean | null; systemReduced: boolean; slo
 **Files:** Create `scripts/{start,install-startup,remove-startup}.ps1`, `README.md`. Test: `tests/startup.test.ts`
 
 - [ ] **Step 1:** Write failing tests that run the install and remove scripts with `-StartupDir` and `-DesktopDir` pointing at temporary folders: install creates both shortcuts; installing twice leaves one of each; remove deletes only those two files; paths containing spaces work.
-- [ ] **Step 2:** Implement for Windows PowerShell 5.1, without administrator rights. Install puts `AI News Dashboard.lnk` in the Startup folder, which runs `start.ps1` hidden, and `AI News.url` on the desktop, which opens `http://127.0.0.1:4310`. `start.ps1` writes output to `data/server.log`, starting a new file each launch.
+- [ ] **Step 2:** Implement for Windows PowerShell 5.1, without administrator rights. Install puts `AI News Dashboard.lnk` in the Startup folder, which runs `start.ps1` hidden, and `AI News.url` on the desktop, which opens `http://127.0.0.1:4870`. `start.ps1` writes output to `data/server.log`, starting a new file each launch.
 - [ ] **Step 3:** Write the README: start, build, test, add or remove startup, reset data, and how to add a source such as Twitter/X, including the need for a monthly spending limit.
 - [ ] **Step 4:** Run the full test suite, type check, build, browser tests and `check:sources`. Commit: `add Windows startup`
 - [ ] **Step 5:** Ask the user before running `install-startup.ps1` on their real profile.

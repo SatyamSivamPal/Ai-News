@@ -13,7 +13,7 @@ import type { RawStory } from '../shared/types.ts'
 const NOW = 1_800_000_000_000
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-const H = { host: '127.0.0.1:4310', 'x-dashboard': '1' }
+const H = { host: '127.0.0.1:4870', 'x-dashboard': '1' }
 
 let store: Store
 let app: FastifyInstance
@@ -200,24 +200,24 @@ describe('settings', () => {
 describe('request checks', () => {
   it('rejects a wrong or missing Host on every route, static files included', async () => {
     for (const url of ['/api/news', '/', '/index.html', '/api/nothing']) {
-      expect((await get(url, { host: 'evil.example:4310' })).statusCode).toBe(403)
+      expect((await get(url, { host: 'evil.example:4870' })).statusCode).toBe(403)
       expect((await get(url, { host: '127.0.0.1:9999' })).statusCode).toBe(403)
     }
-    expect((await get('/api/news', { host: 'localhost:4310' })).statusCode).toBe(200)
+    expect((await get('/api/news', { host: 'localhost:4870' })).statusCode).toBe(200)
   })
 
   it('rejects a change without the X-Dashboard header or with a foreign Origin', async () => {
-    expect((await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4310' })).statusCode).toBe(403)
+    expect((await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4870' })).statusCode).toBe(403)
     expect((await send('POST', '/api/refresh', undefined, { ...H, origin: 'http://evil.example' })).statusCode).toBe(403)
     expect((await send('POST', '/api/refresh', undefined, { ...H, origin: 'http://127.0.0.1:4311' })).statusCode).toBe(403)
-    expect((await send('PUT', '/api/settings', {}, { host: '127.0.0.1:4310' })).statusCode).toBe(403)
+    expect((await send('PUT', '/api/settings', {}, { host: '127.0.0.1:4870' })).statusCode).toBe(403)
     expect(run).not.toHaveBeenCalled()
   })
 
   it('requires X-Dashboard even when the Origin is ours', async () => {
-    for (const origin of ['http://127.0.0.1:4310', 'http://localhost:4310']) {
-      expect((await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4310', origin })).statusCode).toBe(403)
-      expect((await send('POST', '/api/taste/reset', undefined, { host: '127.0.0.1:4310', origin })).statusCode).toBe(403)
+    for (const origin of ['http://127.0.0.1:4870', 'http://localhost:4870']) {
+      expect((await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4870', origin })).statusCode).toBe(403)
+      expect((await send('POST', '/api/taste/reset', undefined, { host: '127.0.0.1:4870', origin })).statusCode).toBe(403)
       expect((await send('POST', '/api/refresh', undefined, { ...H, origin })).statusCode).toBe(202)
     }
     expect(run).toHaveBeenCalledTimes(2)
@@ -225,7 +225,7 @@ describe('request checks', () => {
 
   it('rejects other methods such as OPTIONS and DELETE without the header', async () => {
     for (const method of ['OPTIONS', 'DELETE', 'PATCH'] as const) {
-      const res = await app.inject({ method, url: '/api/settings', headers: { host: '127.0.0.1:4310', origin: 'http://127.0.0.1:4310' } })
+      const res = await app.inject({ method, url: '/api/settings', headers: { host: '127.0.0.1:4870', origin: 'http://127.0.0.1:4870' } })
       expect(res.statusCode).toBe(403)
       expect(res.headers['access-control-allow-origin']).toBeUndefined()
     }
@@ -235,12 +235,12 @@ describe('request checks', () => {
     await app.close()
     await build({ port: 5000 })
     expect((await get('/api/news', { host: '127.0.0.1:5000' })).statusCode).toBe(200)
-    expect((await get('/api/news', { host: '127.0.0.1:4310' })).statusCode).toBe(403)
+    expect((await get('/api/news', { host: '127.0.0.1:4870' })).statusCode).toBe(403)
     expect((await send('POST', '/api/refresh', undefined, { ...H, host: '127.0.0.1:5000', origin: 'http://127.0.0.1:5000' })).statusCode).toBe(202)
   })
 
   it('never sends CORS headers and sets security headers', async () => {
-    const res = await get('/api/news', { ...H, origin: 'http://127.0.0.1:4310' })
+    const res = await get('/api/news', { ...H, origin: 'http://127.0.0.1:4870' })
     expect(res.headers['access-control-allow-origin']).toBeUndefined()
     expect(res.headers['cache-control']).toBe('no-store')
     expect(res.headers['x-content-type-options']).toBe('nosniff')
@@ -252,7 +252,7 @@ describe('request checks', () => {
   })
 
   it('answers errors as JSON without internals', async () => {
-    const res = await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4310' })
+    const res = await send('POST', '/api/refresh', undefined, { host: '127.0.0.1:4870' })
     expect(res.json()).toEqual({ error: expect.any(String) })
     const bad = await app.inject({ method: 'PUT', url: '/api/settings', headers: { ...H, 'content-type': 'application/json' }, payload: '{oops' })
     expect(bad.statusCode).toBe(400)
@@ -292,14 +292,14 @@ describe('static files', () => {
 
 describe('dev proxy origin', () => {
   it('rewrites only the Vite server\'s own origins', () => {
-    expect(rewriteOrigin('http://localhost:5173', 5173, 4310)).toBe('http://127.0.0.1:4310')
-    expect(rewriteOrigin('http://127.0.0.1:5173', 5173, 4310)).toBe('http://127.0.0.1:4310')
+    expect(rewriteOrigin('http://localhost:5173', 5173, 4870)).toBe('http://127.0.0.1:4870')
+    expect(rewriteOrigin('http://127.0.0.1:5173', 5173, 4870)).toBe('http://127.0.0.1:4870')
   })
   it('passes any other origin through so the API rejects it', () => {
     for (const o of ['http://evil.example', 'http://localhost:5174', 'https://localhost:5173', 'null', 'http://localhost:5173.evil.example']) {
-      expect(rewriteOrigin(o, 5173, 4310)).toBe(o)
+      expect(rewriteOrigin(o, 5173, 4870)).toBe(o)
     }
-    expect(rewriteOrigin(undefined, 5173, 4310)).toBeUndefined()
+    expect(rewriteOrigin(undefined, 5173, 4870)).toBeUndefined()
   })
 })
 

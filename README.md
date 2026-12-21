@@ -1,6 +1,6 @@
 # AI News
 
-A personal dashboard of the latest AI and tech news, sorted into seven topics and ranked by what you save, open and hide. It runs on your own PC at http://127.0.0.1:4310 and needs no accounts or paid services.
+A personal dashboard of the latest AI and tech news, sorted into seven topics and ranked by what you save, open and hide. It runs on your own PC at http://127.0.0.1:4870 and needs no accounts or paid services.
 
 Topics: AI Models, Coding Tools & Agents, Research, Robotics, Chips & Hardware, Startups & Funding, and DSA & System Design. News stays for 48 hours, or 7 days for DSA & System Design.
 
@@ -14,7 +14,7 @@ npm run build
 npm start
 ```
 
-Then open http://127.0.0.1:4310. The first news arrives within about 15 seconds. It refreshes every 3 hours, and Refresh fetches it at once. Stop it with Ctrl+C.
+Then open http://127.0.0.1:4870. The first news arrives within about 15 seconds. It refreshes every 3 hours, and Refresh fetches it at once. Stop it with Ctrl+C.
 
 Your saved stories, hidden stories, taste and settings are kept in `data\news.db`.
 

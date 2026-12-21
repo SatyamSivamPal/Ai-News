@@ -36,7 +36,7 @@ describe.runIf(process.platform === 'win32')('Windows startup', { timeout: 60_00
     install()
     expect(readdirSync(startup)).toEqual([LINK])
     expect(readdirSync(desktop)).toEqual([URL_FILE])
-    expect(readFileSync(path.join(desktop, URL_FILE), 'utf8')).toContain('URL=http://127.0.0.1:4310/')
+    expect(readFileSync(path.join(desktop, URL_FILE), 'utf8')).toContain('URL=http://127.0.0.1:4870/')
     const link = ps(path.join(scripts, 'read-shortcut.ps1'), ['-Path', path.join(startup, LINK)])
     expect(link).toMatch(/powershell\.exe/i)
     expect(link).toContain('-WindowStyle Hidden')

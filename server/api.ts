@@ -21,7 +21,7 @@ export interface ApiDeps {
   port?: number
 }
 
-export const DEFAULT_PORT = 4310
+export const DEFAULT_PORT = 4870
 const BODY_LIMIT = 64 * 1024
 const MINUTE = 60_000
 const MAX_ENTRIES = 50

@@ -2,7 +2,7 @@
 # Run hidden at Windows sign-in by the shortcut that install-startup.ps1 creates.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$port = if ($env:DASHBOARD_PORT) { $env:DASHBOARD_PORT } else { '4310' }
+$port = if ($env:DASHBOARD_PORT) { $env:DASHBOARD_PORT } else { '4870' }
 
 # Already running, for example started at sign-in: say so, and leave its log alone.
 try {

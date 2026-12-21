@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { rewriteOrigin } from './server/dev-proxy.ts'
 
 const VITE_PORT = 5173
-const API_PORT = 4310
+const API_PORT = 4870
 
 export default defineConfig({
   root: 'web',

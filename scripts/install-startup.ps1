@@ -19,7 +19,7 @@ $link.WindowStyle = 7 # minimised, so no window flashes up
 $link.Description = 'Starts the AI News dashboard in the background'
 $link.Save()
 
-"[InternetShortcut]`r`nURL=http://127.0.0.1:4310/`r`n" | Set-Content -Path (Join-Path $DesktopDir 'AI News.url') -Encoding ascii -NoNewline
+"[InternetShortcut]`r`nURL=http://127.0.0.1:4870/`r`n" | Set-Content -Path (Join-Path $DesktopDir 'AI News.url') -Encoding ascii -NoNewline
 if (-not $NoStart) {
   # Start it now too, so the desktop link works before the next sign-in
   Start-Process -FilePath $powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', "`"$start`"")
