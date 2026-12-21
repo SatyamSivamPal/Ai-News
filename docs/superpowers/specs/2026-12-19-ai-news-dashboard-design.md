@@ -1,31 +1,30 @@
 # AI News Dashboard: Design
 
 Date: 2026-12-19
-Status: approved 2026-12-19
+Status: approved 2026-12-19, then revised the same day at the user's request: the Practice section was removed (it exists in another project) and DSA and system design became a news category. On 2026-12-20 the user asked for a cleaner, minimalist look and chose "Dark, with globe" from three mockups; section 5 was rewritten
 
 Items marked **(my call)** were not discussed. They are proposals to check while reading.
 
 ## 1. Why
 
-One person wants to open a single futuristic page and see the latest AI and tech news that matches their taste, instead of scrolling feeds. They want to keep up and to build things. The same page gives them regular DSA and system design practice.
+One person wants to open a single futuristic page and see the latest AI and tech news that matches their taste, instead of scrolling feeds. They want to keep up and to build things. The news includes DSA and system design.
 
-**It works if** a daily visit of a few minutes covers the important stories, nothing on the page is stale, and Practice gets used regularly.
+**It works if** a daily visit of a few minutes covers the important stories and nothing on the page is stale.
 
 **It fails if** it looks impressive but is slow, shows old or repeated stories, or makes news harder to read than a plain list.
 
 ## 2. Scope
 
 **Goals**
-- Fresh stories in six categories, ranked by the user's taste
+- Fresh stories in seven categories, ranked by the user's taste
 - A dark, sci-fi 3D interface that runs smoothly on Intel integrated graphics
-- Daily DSA and weekly system design practice
 - No running costs
 
 **Not in the first version**
 - Twitter/X, beyond a place to plug it in
 - AI-written summaries or AI sorting
 - Phone access, user accounts or hosting
-- Solving or running code inside the dashboard
+- DSA or system design practice questions, streaks or revision
 - Email or desktop notifications
 
 ## 3. Approaches considered
@@ -45,6 +44,7 @@ One person wants to open a single futuristic page and see the latest AI and tech
 4. Robotics
 5. Chips & Hardware
 6. Startups & Funding
+7. DSA & System Design: new algorithms and data structure articles, engineering blog posts, architecture and scaling stories
 
 Never shown: crypto, politics, celebrity tech gossip.
 
@@ -62,6 +62,9 @@ Tested from this PC on 2026-12-19.
 | TechCrunch AI and Venture, The Verge AI, Ars Technica feeds | Works | Startups & Funding, AI Models |
 | Tom's Hardware feed | Works | Chips & Hardware |
 | IEEE Spectrum Robotics, The Robot Report feeds | Works | Robotics |
+| InfoQ Architecture, ByteByteGo, Cloudflare, Netflix, GitHub Engineering, AWS Architecture feeds | Works | DSA & System Design |
+| Lobsters (distributed, compsci), DEV (dsa, systemdesign), arXiv cs.DS feeds | Works; arXiv empty on a Saturday | DSA & System Design |
+| Quanta Magazine feed | Works | DSA & System Design, Research |
 | Anthropic | No feed at the address tried; the news page loads | AI Models |
 | Meta AI blog | No feed at the address tried | Covered through press and Meta Engineering |
 | Reddit | Requests refused (429 and 404) | **Left out of the first version** |
@@ -71,7 +74,8 @@ Tested from this PC on 2026-12-19.
 - A failing source never stops the others. The page names any source whose last fetch failed.
 
 ### Freshness
-- Only stories published in the last 48 hours appear. Saved stories stay in a Saved view.
+- Only stories published in the last 48 hours appear, except in DSA & System Design, which shows the last 7 days because those sources post less often. Saved stories stay in a Saved view.
+- The top stories strip only uses stories from the last 48 hours, whatever their category **(my call)**.
 - A story without a readable date is dropped. A Hacker News link whose title carries an earlier year, such as "(2019)", is also dropped.
 - For arXiv, the date is the announcement date. For GitHub, it is the repository's creation date.
 - Some categories will be quiet, especially Research at weekends and Robotics. The page shows fewer stories, or "Quiet right now". It never fills gaps with old ones.
@@ -91,64 +95,36 @@ Tested from this PC on 2026-12-19.
 ### Refreshing
 - On startup, then every 3 hours while the PC is on, including a catch-up after sleep.
 - "Refresh now" does the same on demand. Only one refresh runs at a time.
-- With no internet, the page shows the last stories still within 48 hours and the last refresh time.
+- With no internet, the page shows the last stories still within their category's time limit and the last refresh time.
 
-## 5. Practice
+## 5. What the user sees
 
-Separate from news. The 48-hour limit does not apply.
-
-### DSA
-- 60 questions: 21 easy, then 39 medium.
-- Within each level they follow pattern order: arrays and hashing, two pointers, sliding window, stack, binary search, linked lists, trees, heaps, graphs, backtracking, dynamic programming. A pattern with no suitable easy question starts at medium **(my call)**.
-- One new question a day. An unfinished question stays until it is marked Done, so nothing piles up **(my call)**.
-- Each has a title, level, pattern, one-line summary, two hints, an approach, a Python solution with time and space cost, and a link to the problem.
-- Hints, approach and solution stay hidden until clicked.
-- **Revise later** brings a question back 3, 7 and 21 days after it was pressed. Due revisions appear beside the daily question.
-
-### System design
-- 12 questions, one a week, released on Mondays. An unfinished one stays until Done **(my call)**.
-- Each has a prompt, guiding questions for requirements, scale, design and trade-offs, and an answer outline hidden until clicked.
-
-### Streak
-A day counts when a DSA question or a due revision is marked Done, using the PC's local date. Missing a day resets the streak **(my call)**.
-
-### Content rules
-All summaries, hints, approaches, solutions and outlines are original. Full problem statements are linked, never copied. Python solutions are checked by automated tests. When the set is finished, revisions continue and the page says so.
-
-## 6. What the user sees
+Chosen mockup: `docs/superpowers/mockups/2026-12-20-dark-with-globe.png`. It is the reference for look and spacing.
 
 ```
-+--------------------------------------------------------------+
-| AI NEWS        updated 12 min ago  [Refresh] [Saved] [Set]   |
-|                                                              |
-|                  * Robotics                                  |
-|      AI Models *      .-"""-.       * Research               |
-|                      /  globe \                              |
-|   Coding Tools *     \ rotates/     * Chips                  |
-|                       '-...-'                                |
-|         Startups *               * PRACTICE (streak 4)       |
-|                                                              |
-|  TOP NOW:  headline  |  headline  |  headline                |
-+--------------------------------------------------------------+
-   click a cluster -> camera flies in -> tilting cards
-   +-----------------------------+
-   | Headline                    |
-   | Two-line description        |
-   | Source - 3h ago - +2 sources|
-   | [Save] [Hide]               |
-   +-----------------------------+
++----------------------------+------------------------------------+
+|                            | AI News  Updated 5 min ago         |
+|         . : : .            |          Refresh  Saved  Settings  |
+|      . :  o   : .          | Top stories  AI Models  Research.. |
+|     :    globe   o :       |                                    |
+|      ` :  o   : `          | AI Models                          |
+|         ` : : `            | Headline                           |
+|                            | Hacker News, 3h ago    Save  Hide  |
+|   stays in place           | Headline ...          (scrolls)    |
++----------------------------+------------------------------------+
 ```
 
-- Dark background, cyan and violet glow. Practice uses amber so it reads as separate **(my call)**.
-- The globe turns slowly. Cluster size reflects how many fresh stories it holds.
+- Plain dark blue background, one pale blue accent, one typeface. No glow, gradients, boxes, shadows or timeline bars.
+- One topic at a time: Top stories first, then the seven categories. Choosing another topic swaps the list. The chosen topic survives a reload.
+- A story is a headline, up to two lines of description, source and age. Save and Hide appear on hover or keyboard focus, and always on touch screens. A saved story shows that it is saved without hovering.
+- The globe is made of small dots and turns slowly. Each bright dot is one story in the chosen topic. Pointing at or focusing a headline turns its dot to the front and lights it **(my call)**.
+- The globe is decoration: everything works without it. It is left out in narrow windows or when 3D cannot start, and the list is then centred.
 - Opening a story opens the original article in a new tab.
-- Story text is normal page text over the 3D scene, so it stays sharp and selectable.
-- **Reduced effects** turns off glow, flight and tilt. It starts on if Windows asks for reduced motion.
-- **List view** shows everything without 3D. It is used automatically if 3D cannot start.
-- Everything works by keyboard.
-- Settings: favourites, blocked keywords, sources on or off, reduced effects, reset taste.
+- **Reduced effects** keeps the globe still. It starts on if Windows asks for reduced motion.
+- Everything works by keyboard. Settings and Saved keep their functions in the same plain style.
+- This replaces the earlier control room look, the fly-through between clusters and the tilting cards.
 
-## 7. How it is built
+## 6. How it is built
 
 The user left these choices to the builder, so all of this section is **(my call)**.
 
@@ -156,7 +132,6 @@ The user left these choices to the builder, so all of this section is **(my call
 - **Server:** a small Node web server with its own scheduler, reachable only from this PC (`127.0.0.1`).
 - **Storage:** one SQLite file in `data/`. Stories older than 14 days are deleted unless saved or hidden.
 - **Page:** React, built with Vite, with Three.js through React Three Fiber.
-- **Practice content:** files in the repository, so they can be reviewed and extended.
 - **Startup:** a script registers the app to start hidden at Windows login and adds a desktop shortcut that opens the dashboard. A second script removes both. The user is asked before the first is run.
 
 | Part | Job |
@@ -165,30 +140,27 @@ The user left these choices to the builder, so all of this section is **(my call
 | Pipeline | Clean, merge, block, categorise, rank; no network or storage |
 | Store | Read and write SQLite |
 | Scheduler | Decide when to refresh; prevent overlap |
-| Practice | Decide today's question, revisions and streak |
 | API | Connect the page to the parts above |
-| Page | Globe, cards, Practice, settings, list view |
+| Page | Topics, story list, globe, saved, settings |
 
 **Safety:** feed text is untrusted. It is shown as plain text, only `http` and `https` links are accepted, and changes are only accepted from the dashboard's own page. Requests to sources contain no personal details.
 
-## 8. Testing
+## 7. Testing
 
-- Test-first for the pipeline, scheduler, Practice rules and store, with a controllable clock.
+- Test-first for the pipeline, scheduler and store, with a controllable clock.
 - Source modules are tested against saved sample responses, so tests need no internet. A separate command checks the live sources.
-- Every Python practice solution is run against test cases.
-- A browser test covers: open, enter a category, save, hide, refresh, finish a Practice question, and list view.
+- A browser test covers: open, choose a topic, save, hide, refresh, and use without 3D.
 - Targets on this PC: usable within 3 seconds, and about 30 frames a second or better on the globe. If missed, effects are reduced.
 
-## 9. Build order
+## 8. Build order
 
 1. News pipeline, sources and storage, with a plain list view
-2. Globe, cards, taste controls and settings
-3. Practice and its content
-4. Windows startup and shortcut
+2. Minimal redesign, then the globe
+3. Windows startup and shortcut
 
 The dashboard is usable after step 1.
 
-## 10. Known limits
+## 9. Known limits
 
 - News that breaks only on Twitter will be late or missing.
 - Keyword sorting will sometimes choose the wrong category.

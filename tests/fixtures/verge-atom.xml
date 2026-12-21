@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><feed
+	xmlns="http://www.w3.org/2005/Atom"
+	xmlns:thr="http://purl.org/syndication/thread/1.0"
+	xml:lang="en-US"
+	>
+	<title type="text">AI | The Verge</title>
+	<subtitle type="text">The Verge is about technology and how it makes us feel. Founded in 2011, we offer our audience everything from breaking news to reviews to award-winning features and investigations, on our site, in video, and in podcasts.</subtitle>
+
+	<updated>2026-12-19T00:45:16+00:00</updated>
+
+	<link rel="alternate" type="text/html" href="https://www.theverge.com/ai-artificial-intelligence" />
+	<id>https://www.theverge.com/rss/ai-artificial-intelligence/index.xml</id>
+	<link rel="self" type="application/atom+xml" href="https://www.theverge.com/rss/ai-artificial-intelligence/index.xml" />
+
+	<icon>https://platform.theverge.com/wp-content/uploads/sites/2/2025/01/verge-rss-large_80b47e.png?w=150&amp;h=150&amp;crop=1</icon>
+		<entry>
+			
+			<author>
+				<name>Andrew Webster</name>
+			</author>
+			
+			<title type="html"><![CDATA[Of course AI can’t make GTA VI]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/entertainment/1059453/gta-6-ai-epic-games" />
+			<id>https://www.theverge.com/?p=1059453</id>
+			<updated>2026-12-18T19:45:16-05:00</updated>
+			<published>2026-12-19T09:00:00-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Analysis" /><category scheme="https://www.theverge.com" term="Entertainment" /><category scheme="https://www.theverge.com" term="Gaming" /><category scheme="https://www.theverge.com" term="Report" />
+							<summary type="html"><![CDATA[The biggest and most influential piece of culture from this year is notable in large part because it was made by people. Grand Theft Auto VI, which had the biggest launch of any video game ever in the US, is a huge technical achievement, but also one filled with carefully crafted details that make it [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="A screenshot from GTA 6 depicting a couple standing in an empty farm amid burning wreckage." data-caption="" data-portal-copyright="Image: Rockstar Games" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/11/GTAVI-18-copy.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="has-drop-cap wp-block-paragraph">The biggest and most influential piece of culture from this year is notable in large part because it was made by people. <a href="https://www.theverge.com/games/1035801/grand-theft-auto-6-review"><em>Grand Theft Auto VI</em></a>, which had <a href="https://www.theverge.com/entertainment/1058062/gta-6-launch-sales-numbers-us">the biggest launch of any video game ever in the US</a>, is a huge technical achievement, but also one filled with <a href="https://www.theverge.com/entertainment/1037525/gta-6-details-hand-holding-coffee">carefully crafted details</a> that make it feel as if a human designer anticipated your every action and created a little moment to reward you for exploring and experimenting. It's a testament to the powers of human ingenuity and creativity. Yet those working in the realm of AI seem to think that the technology is capable of re-creating it with little human input, despite no evidence to  …</p>
+<p><a href="https://www.theverge.com/entertainment/1059453/gta-6-ai-epic-games">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+<entry>
+			
+			<author>
+				<name>David Pierce</name>
+			</author>
+			
+			<title type="html"><![CDATA[Our favorite Installer things of 2026]]></title>
+			<link rel="alternate" type="text/html" href="https://www.theverge.com/tech/1059462/best-things-installer-2026" />
+			<id>https://www.theverge.com/?p=1059462</id>
+			<updated>2026-12-18T14:59:49-05:00</updated>
+			<published>2026-12-19T08:00:00-05:00</published>
+			<category scheme="https://www.theverge.com" term="AI" /><category scheme="https://www.theverge.com" term="Gadgets" /><category scheme="https://www.theverge.com" term="Installer" /><category scheme="https://www.theverge.com" term="Tech" />
+							<summary type="html"><![CDATA[Hi, friends! Welcome to Installer No. 156, your guide to the best and Verge-iest stuff in the world. (If you're new here, welcome, stay warm, and also you can read all the old editions at the Installer homepage.) This week, I've been reading about Mira Murati and AI computers and professional stone skimmers, watching Gary [&#8230;]]]></summary>
+			
+							<content type="html">
+											<![CDATA[
+
+						
+<figure>
+
+<img alt="" data-caption="" data-portal-copyright="" data-has-syndication-rights="1" src="https://platform.theverge.com/wp-content/uploads/sites/2/2026/12/Installer-156.jpg?quality=90&#038;strip=all&#038;crop=0,0,100,100" />
+	<figcaption>
+		</figcaption>
+</figure>
+<p class="wp-block-paragraph">Hi, friends! Welcome to <em>Installer</em> No. 156, your guide to the best and <em>Verge</em>-iest stuff in the world. (If you're new here, welcome, stay warm, and also you can read all the old editions at the <a href="https://www.theverge.com/installer-newsletter"><em>Installer</em> homepage</a>.)</p>
+<p class="wp-block-paragraph">This week, I've been reading about <a href="https://www.wired.com/story/mira-murati-talks-openai-intelligent-machines-and-artificial-movie/"><strong>Mira Murati</strong></a> and <a href="https://stratechery.com/2026/ai-computers"><strong>AI computers</strong></a> and <a href="https://www.espn.com/olympics/story/_/id/50782502/world-stone-skimming-championship-cheating-scandal"><strong>professional stone skimmers</strong></a>, watching Gary Gulman's excellent new <a href="https://www.themoviedb.org/movie/1859842-gary-gulman-grandiloquent"><strong>stand-up special</strong></a>, becoming surprisingly emotional at <a href="https://xkcd.com/3338/"><strong>an XKCD comic</strong></a>, turning my Xteink reader into an MP3 player with <a href="https://advisorator.com/members/2026/12/16/crossfade-an-audio-player-for-tiny-e-readers/"><strong>Crossfade</strong></a>, listening to ProPublica's excellent <a href="https://www.propublica.org/series/paper-trail"><strong><em>Paper Trail</em></strong></a> podcast, wondering how in the world to pronounce <a href="https://www.theverge.com/gadgets/1059006/tp-link-arqorem-name-change-chinese-router-ban"><strong>Arqorem</strong></a>, and once again getting dangerously close to buying an <a href="https://apple.sjv.io/c/482924/435031/7613?u=https%3A%2F%2Fwww.apple.com%2Fiphone-duo"><strong>iPhone Duo</strong></a>.</p>
+<p class="wp-block-paragraph"> …</p>
+<p><a href="https://www.theverge.com/tech/1059462/best-things-installer-2026">Read the full story at The Verge.</a></p>
+						]]>
+									</content>
+			
+					</entry>
+	</feed>
