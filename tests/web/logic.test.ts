@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { CATEGORIES } from '../../server/config.ts'
 import type { Story } from '../../shared/types.ts'
 import {
-  ageText, articleUrl, countText, isSaved, mayApply, pageState, pollDelay, savedIdsFor, topicFromHash, unavailableText,
-  updatedText, visibleSaved, withoutHidden,
+  ageText, articleUrl, countText, isSaved, mayApply, pageState, pollDelay, savedIdsFor, unavailableText,
+  updatedText, viewFromHash, visibleSaved, withoutHidden,
 } from '../../web/src/logic.ts'
 import type { News } from '../../web/src/types.ts'
 
@@ -33,11 +33,11 @@ describe('ages', () => {
   })
 })
 
-describe('topic in the address', () => {
-  it.each(CATEGORIES.map((c) => c.id))('knows %s', (id) => expect(topicFromHash(`#${id}`)).toBe(id))
+describe('view in the address', () => {
+  it.each([...CATEGORIES.map((c) => c.id), 'saved'])('knows %s', (id) => expect(viewFromHash(`#${id}`)).toBe(id))
 
   it.each(['', '#', '#top', '#nonsense', '#Robotics', '#constructor', '#%'])('opens Top stories for "%s"', (hash) => {
-    expect(topicFromHash(hash)).toBe('top')
+    expect(viewFromHash(hash)).toBe('top')
   })
 })
 

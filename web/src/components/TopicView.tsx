@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import type { Story } from '../../../shared/types.ts'
+import { useActiveStory } from '../hooks.ts'
 import { countText, isFirstFill } from '../logic.ts'
 import type { TopicId } from '../logic.ts'
 import type { News, StoryAction } from '../types.ts'
@@ -17,16 +17,9 @@ interface Props {
 
 /** The stories of one topic. */
 export function TopicView({ topic, news, now, isSaved, onAction, onActiveStory }: Props) {
-  const [hovered, setHovered] = useState<string | null>(null)
-  const [focused, setFocused] = useState<string | null>(null)
   const category = news.categories.find((c) => c.id === topic)
   const stories = category?.stories ?? news.top
-  // A story that was hidden or left the topic sends no leave or blur event, so check that it is still here.
-  const active = [hovered, focused].find((id) => stories.some((s) => s.id === id)) ?? null
-  useEffect(() => {
-    onActiveStory(active)
-    return () => onActiveStory(null)
-  }, [active, onActiveStory])
+  const track = useActiveStory(stories.map((s) => s.id), onActiveStory)
 
   return (
     <section aria-labelledby="topic-title">
@@ -38,10 +31,7 @@ export function TopicView({ topic, news, now, isSaved, onAction, onActiveStory }
         ? (
           <ul>
             {stories.map((s) => (
-              <li
-                key={s.id} onPointerEnter={() => setHovered(s.id)} onPointerLeave={() => setHovered(null)}
-                onFocus={() => setFocused(s.id)} onBlur={() => setFocused(null)}
-              >
+              <li key={s.id} {...track(s.id)}>
                 <StoryItem story={s} now={now} saved={isSaved(s)} onAction={onAction} />
               </li>
             ))}

@@ -1,53 +1,9 @@
-import { test as base, expect } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
+import { expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { SOURCES } from '../../server/config.ts'
-import type { RawStory } from '../../shared/types.ts'
-import { startTestServer } from './server.ts'
-import type { TestServer } from './server.ts'
-import { sampleStories } from './stories.ts'
+import { button, card, header, HOUR, list, open, openSaved, story, test, title, topicLink, topics } from './fixtures.ts'
 
-const HOUR = 3_600_000
-
-/** Each test gets its own server and empty store. Anything outside that server is blocked. */
-const test = base.extend<{ server: TestServer; problems: string[] }>({
-  server: async ({ context }, use) => {
-    const server = await startTestServer()
-    await context.route((url) => url.origin !== server.url, (route) => route.abort())
-    await use(server)
-    await server.stop()
-    server.store.close()
-  },
-  problems: async ({ page }, use) => {
-    const problems: string[] = []
-    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text()) })
-    page.on('pageerror', (e) => problems.push(e.message))
-    await use(problems)
-  },
-})
-
-const story = (n: number, over: Partial<RawStory> = {}): RawStory => ({
-  sourceId: 'openai', title: `GPT-${n} model released`, url: `https://news.example/s/${n}`,
-  publishedAt: Date.now() - n * HOUR, ...over,
-})
-
-async function open(page: Page, server: TestServer, stories: RawStory[] = sampleStories(Date.now()), hash = '') {
-  server.stories = stories
-  await server.refresh()
-  await page.goto(server.url + hash)
-  await expect(list(page).getByRole('heading', { level: 2 })).toBeVisible()
-}
-
-const header = (page: Page) => page.getByRole('banner')
-const topics = (page: Page) => page.getByRole('navigation', { name: 'Topics' })
-const topicLink = (page: Page, name: string) => topics(page).getByRole('link', { name, exact: true })
-/** The one list on screen: a topic, or the saved stories. */
-const list = (page: Page) => page.getByRole('main').getByRole('region')
-const title = (page: Page) => list(page).getByRole('heading', { level: 2 })
-const card = (page: Page, name: string) =>
-  list(page).getByRole('article').filter({ has: page.getByRole('link', { name }) })
-const button = (scope: Locator, name: string) => scope.getByRole('button', { name })
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
-const openSaved = (page: Page) => button(header(page), 'Saved').click()
 /** Moves the pointer off the list, so held changes may appear. */
 const leaveList = (page: Page) => page.mouse.move(5, 5)
 const scrollTop = (page: Page) => page.evaluate(() => window.scrollY)
@@ -87,6 +43,41 @@ test('Back returns to the topic before, also from Saved', async ({ page, server 
   await openSaved(page)
   await expect(title(page)).toHaveText('Saved')
   await page.goBack()
+  await expect(title(page)).toHaveText('Robotics')
+  await page.goBack()
+  await expect(title(page)).toHaveText('Top stories')
+})
+
+test('Saved survives a reload and leads back to the topic before it', async ({ page, server }) => {
+  await open(page, server)
+  await topicLink(page, 'Robotics').click()
+  await button(card(page, 'This humanoid robot learned'), 'Save').click()
+  await expect.poll(() => server.store.saved().length).toBe(1)
+  await openSaved(page)
+  await expect(title(page)).toHaveText('Saved')
+  expect(new URL(page.url()).hash).toBe('#saved')
+
+  let send = () => {}
+  const held = new Promise<void>((ok) => { send = ok })
+  await page.route('**/api/saved', async (route) => { await held; await route.continue() })
+  await page.reload()
+  await expect(button(header(page), 'Saved')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('Nothing saved yet')).toHaveCount(0) // not known yet
+  send()
+  await expect(title(page)).toHaveText('Saved')
+  await expect(list(page).getByRole('article')).toHaveCount(1)
+
+  await page.getByRole('button', { name: 'Back to news' }).click()
+  await expect(title(page)).toHaveText('Robotics')
+  await expect(button(header(page), 'Saved')).toBeFocused()
+  await page.goBack()
+  await expect(title(page)).toHaveText('Top stories')
+})
+
+test('Saved opened from its own address leads to Top stories', async ({ page, server }) => {
+  await open(page, server, undefined, '#saved')
+  await expect(title(page)).toHaveText('Saved')
+  await page.getByRole('button', { name: 'Back to news' }).click()
   await expect(title(page)).toHaveText('Top stories')
 })
 
@@ -184,6 +175,30 @@ test('tells the globe which story is pointed at or focused', async ({ page, serv
   await button(card(page, 'GPT-1'), 'Hide').press('Enter')
   await expect(slot).toHaveAttribute('data-active-story', two) // focus moved on
   await topicLink(page, 'Research').click()
+  await expect(slot).not.toHaveAttribute('data-active-story')
+
+  await topicLink(page, 'AI Models').click()
+  await button(card(page, 'GPT-2'), 'Save').click()
+  await openSaved(page)
+  await card(page, 'GPT-2').hover()
+  await expect(slot).toHaveAttribute('data-active-story', two)
+})
+
+test('forgets a story that left the screen under the pointer', async ({ page, server }) => {
+  // Popular enough to rank above GPT-2, whose source is a favourite
+  const robot = story(1, { sourceId: 'ieee-robotics', title: 'Humanoid robot climbs a ladder', popularity: 5000 })
+  await open(page, server, [robot, story(2)])
+  const slot = page.locator('.globe-slot')
+  await expect(list(page).getByRole('link')).toHaveText([/robot/, /GPT-2/])
+  await card(page, 'GPT-2').hover()
+  await expect(slot).toHaveAttribute('data-active-story', /./)
+  for (const name of ['Robotics', 'AI Models']) { // GPT-2 goes away, then returns at the top, away from the pointer
+    await topicLink(page, name).focus()
+    await page.keyboard.press('Enter')
+    await expect(title(page)).toHaveText(name)
+  }
+  await expect(card(page, 'GPT-2')).toBeVisible()
+  await page.waitForTimeout(200) // time for the browser to notice what the pointer is on
   await expect(slot).not.toHaveAttribute('data-active-story')
 })
 

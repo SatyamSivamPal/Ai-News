@@ -9,16 +9,21 @@ const REFRESHING_POLL_MS = 2000
 const NAMES_SHOWN = 6
 
 export type TopicId = 'top' | CategoryId
+export type ViewId = TopicId | 'saved'
 
-const CATEGORY_IDS: Record<CategoryId, true> = {
-  models: true, coding: true, research: true, robotics: true, hardware: true, startups: true, systems: true,
+const VIEW_IDS: Record<ViewId, true> = {
+  top: true, models: true, coding: true, research: true, robotics: true, hardware: true, startups: true, systems: true, saved: true,
 }
 
-/** The topic named by the page address. Anything unknown gives Top stories. */
-export function topicFromHash(hash: string): TopicId {
+/** The topic, or Saved, named by the page address. Anything unknown gives Top stories. */
+export function viewFromHash(hash: string): ViewId {
   const id = hash.slice(1)
-  return Object.hasOwn(CATEGORY_IDS, id) ? (id as CategoryId) : 'top'
+  return Object.hasOwn(VIEW_IDS, id) ? (id as ViewId) : 'top'
 }
+
+/** The stories of a topic. */
+export const storiesOf = (news: NewsView, topic: TopicId): Story[] =>
+  news.categories.find((c) => c.id === topic)?.stories ?? news.top
 
 export function ageText(at: number, now: number): string {
   const age = now - at

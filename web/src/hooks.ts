@@ -1,3 +1,4 @@
+import { chooseEffects } from './effects.ts'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 const TICK_MS = 30_000
@@ -42,10 +43,28 @@ function subscribeReducedMotion(onChange: () => void): () => void {
   return () => query.removeEventListener('change', onChange)
 }
 
-/** The user's own choice, or what Windows asks for. Reduced until the settings are known. */
-export function useReducedEffects(choice: boolean | null | undefined): boolean {
+/** The user's own choice, or else what Windows asks for or a PC too slow for movement. Reduced until the settings are known. */
+export function useReducedEffects(choice: boolean | null | undefined, slow = false): boolean {
   const system = useSyncExternalStore(subscribeReducedMotion, () => reducedMotion().matches)
-  const reduced = choice === undefined ? true : choice ?? system
+  const reduced = choice === undefined || chooseEffects({ setting: choice, systemReduced: system, slow }) === 'reduced'
   useEffect(() => { document.documentElement.dataset.effects = reduced ? 'reduced' : 'full' }, [reduced])
   return reduced
+}
+
+/**
+ * Which listed story the pointer is on or, failing that, which has focus, reported to `onActive`.
+ * A story that was hidden or left the list sends no leave or blur event, so it is checked against the list.
+ */
+export function useActiveStory(ids: readonly string[], onActive: (id: string | null) => void) {
+  const [hovered, setHovered] = useState<string | null>(null)
+  const [focused, setFocused] = useState<string | null>(null)
+  const active = [hovered, focused].find((id) => id !== null && ids.includes(id)) ?? null
+  useEffect(() => {
+    onActive(active)
+    return () => onActive(null)
+  }, [active, onActive])
+  return (id: string) => ({
+    onPointerEnter: () => setHovered(id), onPointerLeave: () => setHovered(null),
+    onFocus: () => setFocused(id), onBlur: () => setFocused(null),
+  })
 }
