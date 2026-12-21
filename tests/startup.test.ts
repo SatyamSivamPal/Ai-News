@@ -1,4 +1,6 @@
-import { spawnSync } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -26,7 +28,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(dir, { recursive: true, force: true }))
 
-const install = () => ps(path.join(scripts, 'install-startup.ps1'), ['-StartupDir', startup, '-DesktopDir', desktop])
+const install = () => ps(path.join(scripts, 'install-startup.ps1'), ['-StartupDir', startup, '-DesktopDir', desktop, '-NoStart'])
 const remove = () => ps(path.join(scripts, 'remove-startup.ps1'), ['-StartupDir', startup, '-DesktopDir', desktop])
 
 describe.runIf(process.platform === 'win32')('Windows startup', { timeout: 60_000 }, () => {
@@ -57,5 +59,33 @@ describe.runIf(process.platform === 'win32')('Windows startup', { timeout: 60_00
     expect(readdirSync(desktop)).toEqual(['notes.txt'])
     remove()
     expect(existsSync(path.join(startup, 'Other.lnk'))).toBe(true)
+  })
+
+  it('a second start finds the running dashboard, says so and leaves its log alone', async () => {
+    const data = path.join(dir, 'data folder')
+    mkdirSync(data)
+    const log = path.join(data, 'server.log')
+    writeFileSync(log, 'output of the running copy\n')
+    // A stand-in for a running dashboard on a spare port, so this never touches the real one
+    const running = createServer((req, res) => {
+      res.setHeader('content-type', 'application/json')
+      res.end(req.url === '/api/news' ? JSON.stringify({ lastRefreshAt: null, categories: [], top: [] }) : '{}')
+    })
+    await new Promise<void>((r) => running.listen(0, '127.0.0.1', r))
+    const port = (running.address() as AddressInfo).port
+    try {
+      // Not spawnSync: the stand-in server needs this process free to answer.
+      const run = await new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
+        execFile('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(scripts, 'start.ps1')], {
+          encoding: 'utf8', timeout: 20_000, env: { ...process.env, DASHBOARD_DATA_DIR: data, DASHBOARD_PORT: String(port) },
+        }, (err, stdout, stderr) => done({ status: err ? (typeof err.code === 'number' ? err.code : 1) : 0, stdout, stderr }))
+      })
+      expect(run.stderr).toBe('')
+      expect(run.status).toBe(0)
+      expect(run.stdout).toContain(`already running at http://127.0.0.1:${port}`)
+      expect(readFileSync(log, 'utf8')).toBe('output of the running copy\n')
+    } finally {
+      running.close()
+    }
   })
 })

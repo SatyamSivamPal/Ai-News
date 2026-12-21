@@ -6,8 +6,8 @@ import Fastify from 'fastify'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { Settings, Story } from '../shared/types.ts'
 import { RETENTION_MS, SOURCES } from './config.ts'
-import { buildNews, rankedStories } from './pipeline/index.ts'
-import type { NewsInput } from './pipeline/index.ts'
+import { newsFromRanked, rankedStories } from './pipeline/index.ts'
+import type { NewsInput, NewsView } from './pipeline/index.ts'
 import type { Refresher } from './refresh.ts'
 import type { Action, Store } from './store.ts'
 
@@ -23,6 +23,7 @@ export interface ApiDeps {
 
 export const DEFAULT_PORT = 4310
 const BODY_LIMIT = 64 * 1024
+const MINUTE = 60_000
 const MAX_ENTRIES = 50
 const MAX_ENTRY_LENGTH = 60
 const STORY_ID = /^[0-9a-f]{16}$/
@@ -73,10 +74,24 @@ export function createApi(deps: ApiDeps): FastifyInstance {
   const app = Fastify({ bodyLimit: BODY_LIMIT })
 
   const fail = (reply: FastifyReply, code: number, error: string) => reply.code(code).send({ error })
-  const input = (): NewsInput => ({
-    stories: store.storiesSince(now() - RETENTION_MS),
-    hiddenIds: store.hiddenIds(), taste: store.taste(), settings: store.settings(), now: now(),
-  })
+  /**
+   * Ranking every stored story takes up to a second once a week of news has built up, and the page asks every minute.
+   * So the result is kept until the store changes or a minute passes, which is when ages and time limits move on.
+   */
+  let worked: { key: string; ranked: Story[][]; news: NewsView } | null = null
+  const ranked = () => {
+    const at = now()
+    const key = `${store.version()}:${Math.floor(at / MINUTE)}`
+    if (worked?.key !== key) {
+      const input: NewsInput = {
+        stories: store.storiesSince(at - RETENTION_MS),
+        hiddenIds: store.hiddenIds(), taste: store.taste(), settings: store.settings(), now: at,
+      }
+      const sorted = rankedStories(input)
+      worked = { key, ranked: sorted, news: newsFromRanked(sorted, at) }
+    }
+    return worked
+  }
   const settingsView = () => ({ settings: store.settings(), sources: SOURCE_LIST })
 
   app.addHook('onRequest', async (req: FastifyRequest, reply: FastifyReply) => {
@@ -103,7 +118,7 @@ export function createApi(deps: ApiDeps): FastifyInstance {
   app.get('/api/news', async () => {
     const status = refresher.status()
     return {
-      ...buildNews(input()),
+      ...ranked().news,
       lastRefreshAt: status.lastRefreshAt,
       refreshing: status.refreshing,
       failedSources: status.failedSources.flatMap((id) => (SOURCE_NAMES.has(id) ? [{ id, name: SOURCE_NAMES.get(id)! }] : [])),
@@ -124,7 +139,7 @@ export function createApi(deps: ApiDeps): FastifyInstance {
       store.unsave(saved.id)
       return reply.code(204).send()
     }
-    const found: Story | undefined = rankedStories(input()).flat().find((s) => s.id === id || s.memberIds.includes(id)) ?? saved
+    const found: Story | undefined = ranked().ranked.flat().find((s) => s.id === id || s.memberIds.includes(id)) ?? saved
     if (!found) {
       if (action === 'hide' && store.hiddenIds().has(id)) return reply.code(204).send()
       return fail(reply, 404, 'Not found')

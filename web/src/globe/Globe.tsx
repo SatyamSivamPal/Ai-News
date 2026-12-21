@@ -93,6 +93,7 @@ export default function Globe({ storyIds, activeStoryId, effects, onSlow, onFail
     let slowCheck = createSlowCheck()
     let slow = false
     let lostTimer = 0
+    let lost = false
 
     const setPixels = () => {
       const width = canvas.clientWidth
@@ -163,14 +164,24 @@ export default function Globe({ storyIds, activeStoryId, effects, onSlow, onFail
       draw() // still: the active dot only grows and brightens
     }
 
-    const onVisibility = () => wake.current()
+    /**
+     * Gives up on a lost context only after the tab has been visible a while without it getting it back:
+     * a PC waking from sleep often resets the graphics card while the tab is in the background.
+     */
+    const waitForRestore = () => {
+      clearTimeout(lostTimer)
+      if (lost && !document.hidden) lostTimer = window.setTimeout(() => latest.current.onFail(), RESTORE_WAIT_MS)
+    }
+    const onVisibility = () => (lost ? waitForRestore() : wake.current())
     const onLost = (event: Event) => {
       event.preventDefault()
       if (frame) cancelAnimationFrame(frame)
       frame = 0
-      lostTimer = window.setTimeout(() => latest.current.onFail(), RESTORE_WAIT_MS)
+      lost = true
+      waitForRestore()
     }
     const onRestored = () => {
+      lost = false
       clearTimeout(lostTimer)
       shownKey = ''
       setPixels()
@@ -197,6 +208,7 @@ export default function Globe({ storyIds, activeStoryId, effects, onSlow, onFail
       stories.geometry.dispose()
       stories.material.dispose()
       renderer.dispose()
+      renderer.forceContextLoss() // frees the context now, not at garbage collection
       wake.current = () => {}
     }
   }, [])

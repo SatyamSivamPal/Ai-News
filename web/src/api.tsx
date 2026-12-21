@@ -120,7 +120,8 @@ export function useNews(listInUse: () => boolean) {
 
   const delay = pollDelay(latest, error !== null)
   useEffect(() => {
-    const timer = setTimeout(() => void reload(), delay)
+    // A hidden tab does not ask; showing it again asks at once (below) and starts the timer again.
+    const timer = setTimeout(() => { if (!document.hidden) void reload() }, delay)
     return () => clearTimeout(timer)
   }, [reload, delay, loads])
 

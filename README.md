@@ -24,7 +24,7 @@ Your saved stories, hidden stories, taste and settings are kept in `data\news.db
 powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1
 ```
 
-This starts the dashboard hidden each time you sign in, and puts an "AI News" link on your desktop. It needs no administrator rights. Its output goes to `data\server.log`. To undo it:
+This starts the dashboard now, and hidden each time you sign in, and puts an "AI News" link on your desktop. It needs no administrator rights. Its output goes to `data\server.log`. To undo it:
 
 ```
 powershell -ExecutionPolicy Bypass -File scripts\remove-startup.ps1

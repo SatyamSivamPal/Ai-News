@@ -15,6 +15,12 @@ const PROBE_PAUSE_MS = 200
 const root = resolve(import.meta.dirname, '..')
 
 /** <project root>/data unless DASHBOARD_DATA_DIR says otherwise. */
+/** The port: 4310, or DASHBOARD_PORT when it is a valid port of 1024 or more (used by tests). */
+export function portFrom(env: Record<string, string | undefined>): number {
+  const port = Number(env.DASHBOARD_PORT)
+  return Number.isInteger(port) && port >= 1024 && port <= 65535 ? port : DEFAULT_PORT
+}
+
 export function dataDir(env: Record<string, string | undefined>): string {
   const override = env.DASHBOARD_DATA_DIR
   return override ? resolve(override) : resolve(root, 'data')
@@ -129,7 +135,7 @@ export async function startDashboard(opts: StartOptions): Promise<StartResult> {
 }
 
 async function main(): Promise<number> {
-  const started = await startDashboard({ port: DEFAULT_PORT, dataDir: dataDir(process.env) })
+  const started = await startDashboard({ port: portFrom(process.env), dataDir: dataDir(process.env) })
   if ('code' in started) return started.code
   return new Promise((done) => {
     const stop = () => { void started.stop().then(() => done(0)) }

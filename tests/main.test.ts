@@ -134,3 +134,12 @@ describe('startDashboard', () => {
     await new Promise((res) => again.close(res))
   })
 })
+
+describe('portFrom', () => {
+  it('uses DASHBOARD_PORT only when it is a usable port', async () => {
+    const { portFrom } = await import('../server/main.ts')
+    expect(portFrom({})).toBe(4310)
+    expect(portFrom({ DASHBOARD_PORT: '5123' })).toBe(5123)
+    for (const bad of ['80', 'abc', '70000', '4310.5', '']) expect(portFrom({ DASHBOARD_PORT: bad })).toBe(4310)
+  })
+})

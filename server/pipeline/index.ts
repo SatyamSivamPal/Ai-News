@@ -88,8 +88,11 @@ export function rankedStories({ stories, hiddenIds, taste, settings, now }: News
 
 /** Builds the whole news view from raw stored stories. Pure: the same input always gives the same output. */
 export function buildNews(input: NewsInput): NewsView {
-  const { now } = input
-  const sorted = rankedStories(input)
+  return newsFromRanked(rankedStories(input), input.now)
+}
+
+/** The view of the news from already ranked stories: the first of each topic, and the top stories. */
+export function newsFromRanked(sorted: Story[][], now: number): NewsView {
   const categories = CATEGORIES.map((c, i) => ({
     id: c.id, name: c.name, total: sorted[i]!.length, stories: sorted[i]!.slice(0, PER_CATEGORY),
   }))

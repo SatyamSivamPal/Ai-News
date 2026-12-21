@@ -568,3 +568,25 @@ test.describe('settings', () => {
     await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused()
   })
 })
+
+test('does not ask for news while the tab is hidden, and catches up when it is shown', async ({ page, server }) => {
+  await open(page, server)
+  const asked: number[] = []
+  page.on('request', (r) => { if (r.url().endsWith('/api/news')) asked.push(Date.now()) })
+  const setHidden = (hidden: boolean) => page.evaluate((value) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value })
+    document.dispatchEvent(new Event('visibilitychange'))
+  }, hidden)
+  const release = server.holdRefresh()
+  void server.refresh()
+  await button(header(page), 'Refresh').click() // while refreshing, the page asks every 2 seconds
+  await expect.poll(() => asked.length).toBeGreaterThan(1)
+  await setHidden(true)
+  await page.waitForTimeout(500)
+  const whileHidden = asked.length
+  await page.waitForTimeout(4500)
+  expect(asked.length).toBe(whileHidden)
+  await setHidden(false)
+  await expect.poll(() => asked.length).toBeGreaterThan(whileHidden)
+  release()
+})

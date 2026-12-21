@@ -389,3 +389,18 @@ describe('startup', () => {
     expect(r.status).toBe(0)
   })
 })
+
+describe('version', () => {
+  it('changes with every write and never with a read', () => {
+    const store = openStore(':memory:')
+    const seen = new Set([store.version()])
+    const changed = () => { const v = store.version(); expect(seen.has(v)).toBe(false); seen.add(v) }
+    store.storiesSince(0); store.saved(); store.settings(); store.taste(); store.hiddenIds()
+    expect(seen.has(store.version())).toBe(true)
+    store.upsertStories([{ sourceId: 'openai', title: 'A', url: 'https://a.example/1', publishedAt: 1 }]); changed()
+    store.updateSettings({ blocked: ['x'] }); changed()
+    store.resetTaste(); changed()
+    store.prune(Date.UTC(2030, 0)); changed()
+    store.close()
+  })
+})

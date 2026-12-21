@@ -270,6 +270,22 @@ test.describe('when the graphics context is lost', () => {
     await expect(canvas(page)).toBeVisible()
   })
 
+  test('a hidden tab waits: the globe is given up only after being visible a while without it', async ({ page, server }) => {
+    await open(page, server)
+    await expect(canvas(page)).toBeVisible()
+    const setHidden = (hidden: boolean) => page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }, hidden)
+    await setHidden(true)
+    await lose(page)
+    await page.waitForTimeout(4000) // as when a PC wakes and the graphics card is reset
+    await expect(slot(page)).toHaveCount(1)
+    await setHidden(false)
+    await expect(slot(page)).toHaveCount(0, { timeout: 6000 })
+    await expectCentred(page)
+  })
+
   test('the list is centred if it does not', async ({ page, server }) => {
     await open(page, server)
     await expect(canvas(page)).toBeVisible()

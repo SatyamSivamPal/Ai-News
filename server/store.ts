@@ -17,6 +17,8 @@ export interface Store {
   hiddenIds(): Set<string>
   taste(): Taste
   resetTaste(): void
+  /** Changes with every write, so callers can tell when what they worked out from the store is out of date. */
+  version(): number
   settings(): Settings
   updateSettings(patch: Partial<Settings>): Settings
   getMeta(key: string): string | null
@@ -127,7 +129,9 @@ export function openStore(path: string): Store {
     return out
   }
 
-  return {
+  let version = 0
+  const store: Store = {
+    version: () => version,
     upsertStories(stories) {
       transaction(() => {
         for (const s of stories) {
@@ -212,4 +216,9 @@ export function openStore(path: string): Store {
       db.close()
     },
   }
+  for (const name of ['upsertStories', 'prune', 'recordAction', 'unsave', 'resetTaste', 'updateSettings'] as const) {
+    const write = store[name] as (...args: unknown[]) => unknown
+    ;(store as unknown as Record<string, unknown>)[name] = (...args: unknown[]) => { version++; return write(...args) }
+  }
+  return store
 }

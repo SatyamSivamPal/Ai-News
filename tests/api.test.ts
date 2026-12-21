@@ -302,3 +302,27 @@ describe('dev proxy origin', () => {
     expect(rewriteOrigin(undefined, 5173, 4310)).toBeUndefined()
   })
 })
+
+describe('news is worked out once per change', () => {
+  it('reuses the result until something changes, and never serves stale news', async () => {
+    const read = vi.spyOn(store, 'storiesSince')
+    await get('/api/news')
+    await get('/api/news')
+    expect(read).toHaveBeenCalledTimes(1)
+
+    const id = await firstId()
+    expect((await send('POST', `/api/stories/${id}/hide`)).statusCode).toBe(204)
+    expect(JSON.stringify((await get('/api/news')).json())).not.toContain(id)
+
+    store.upsertStories([story(2)]) // as a refresh does
+    expect(JSON.stringify((await get('/api/news')).json())).toContain('GPT-2')
+
+    await send('PUT', '/api/settings', { blocked: ['gpt'] })
+    expect((await get('/api/news')).json().categories.every((c: { stories: unknown[] }) => c.stories.length === 0)).toBe(true)
+
+    const before = read.mock.calls.length
+    clock += 61_000 // ages and time limits move on
+    await get('/api/news')
+    expect(read.mock.calls.length).toBe(before + 1)
+  })
+})
